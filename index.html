@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#faf8f3">
+<title data-i18n="meta_title">Olga Schubert · My personal creative universe</title>
+<meta name="description" data-i18n-attr="content:meta_desc" content="My personal creative universe by Olga Schubert: songs, books, recipes and a cozy game I'm building solo. Follow along or support on Patreon." />
+<link rel="stylesheet" href="/shared/brand.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header>
+  <nav class="pill" aria-label="Main" data-i18n-attr="aria-label:nav_main">
+    <ul>
+      <li><a href="#about" data-i18n="nav_about">About</a></li>
+      <li><a href="#universe" data-i18n="nav_apps">Apps</a></li>
+      <li><a href="https://youtube.com/@yourchannel" target="_blank" rel="noopener" data-i18n="nav_youtube">YouTube ↗</a></li>
+      <li><a href="https://patreon.com/yourname" target="_blank" rel="noopener" data-i18n="nav_patreon">Patreon ↗</a></li>
+    </ul>
+    <div class="lang" role="group" data-i18n-attr="aria-label:lang_label">
+      <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-set-lang="de" aria-pressed="false">DE</button>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <p class="kicker" data-i18n="kicker">Space for my personal</p>
+      <h1 class="title"><span data-i18n="hero_title">Creative Universe</span><span class="dot">.</span></h1>
+      <div class="stage">
+        <p class="role-line role-over" aria-live="polite"><span class="role" id="role"></span></p>
+        <figure class="portrait" id="portrait" tabindex="0" role="img" aria-label="Hero photos carousel. Olga Schubert. Move your cursor left or right over the photo to see different sides of me." data-i18n-attr="aria-label:carousel_label">
+          <img class="frame" src="assets/images/frame-01.webp" alt="Singer playing guitar" data-i18n-attr="alt:alt_singer" draggable="false" />
+          <img class="frame" src="assets/images/frame-02.webp" alt="Video maker with a camera" data-i18n-attr="alt:alt_video" draggable="false" />
+          <img class="frame" src="assets/images/frame-03.webp" alt="Dev working on a laptop" data-i18n-attr="alt:alt_dev" draggable="false" />
+          <img class="frame" src="assets/images/frame-05.webp" alt="Painter at an easel" data-i18n-attr="alt:alt_painter" draggable="false" />
+          <img class="frame" src="assets/images/frame-04.webp" alt="Creator sitting on a chair" data-i18n-attr="alt:alt_creator" draggable="false" />
+          <img class="frame" src="assets/images/frame-06.webp" alt="Explorer hiking with a backpack" data-i18n-attr="alt:alt_explorer" draggable="false" />
+          <img class="frame" src="assets/images/frame-07.webp" alt="Fashionista, sitting in a chair in black tights" data-i18n-attr="alt:alt_fashion" draggable="false" />
+          <img class="frame" src="assets/images/frame-08.webp" alt="Seeker doing yoga meditation" data-i18n-attr="alt:alt_seeker" draggable="false" />
+          <img class="frame" src="assets/images/frame-09.webp" alt="Writer reading among stacks of books" data-i18n-attr="alt:alt_writer" draggable="false" />
+        </figure>
+        <div class="dots" id="dots" role="group" aria-label="Choose a photo" data-i18n-attr="aria-label:dots_label"></div>
+      </div>
+    </div>
+  </div>
+  <section id="about" class="about">
+    <div class="wrap about-grid">
+      <div>
+        <span class="eyebrow" data-i18n="about_label">About</span>
+        <h2 data-i18n="about_h2">I'm Olga Schubert.</h2>
+      </div>
+      <div>
+        <p data-i18n="about_p1">This is my personal internet space, where I share the hobbies I love. I'm building a few small web apps that help me organise my everyday life. I'm also developing a game in Unity, making music and writing a book. I share the whole process on YouTube.</p>
+        <p data-i18n="about_p2">I like making things from start to finish and being honest about the messy parts. If you enjoy what I make, I'd love for you to follow along.</p>
+      </div>
+    </div>
+  </section>
+  <section id="universe">
+    <div class="wrap">
+    <div class="universe">
+      <div class="uni-top">
+        <div>
+          <span class="eyebrow yellow" data-i18n="universe_label">Find me in the universe</span>
+          <h2 data-i18n="universe_h2">Explore my hobbies.</h2>
+          <p data-i18n="universe_p">Every hobby gets its own space. Pick one and stay a while.</p>
+        </div>
+      </div>
+
+      <nav class="links" id="links" aria-label="Universe links" data-i18n-attr="aria-label:links_label"></nav>
+      <a class="all-apps" href="/apps/" data-i18n="all_apps">All apps →</a>
+
+      <div class="videos">
+        <a class="video" href="https://youtube.com/@yourchannel" target="_blank" rel="noopener">
+          <div class="vthumb vt1"><span class="play">▶</span></div>
+          <div class="vbody"><div class="vtag" data-i18n="tag_devlog">Devlog</div><h3 data-i18n="vid1">Build mode: snapping walls together</h3></div>
+        </a>
+        <a class="video" href="https://youtube.com/@yourchannel" target="_blank" rel="noopener">
+          <div class="vthumb vt2"><span class="play">▶</span></div>
+          <div class="vbody"><div class="vtag" data-i18n="tag_devlog">Devlog</div><h3 data-i18n="vid2">Making characters feel alive</h3></div>
+        </a>
+        <a class="video" href="https://youtube.com/@yourchannel" target="_blank" rel="noopener">
+          <div class="vthumb vt3"><span class="play">▶</span></div>
+          <div class="vbody"><div class="vtag" data-i18n="tag_bts">Behind the scenes</div><h3 data-i18n="vid3">Cooking, crafting and needs</h3></div>
+        </a>
+      </div>
+
+    </div>
+  </div>
+  </section>
+  <section id="patreon" class="patreon">
+    <div class="wrap">
+      <div class="pcard">
+        <span class="eyebrow" data-i18n="patreon_label">Support the journey</span>
+        <h2 data-i18n="patreon_h2">If my hobbies make your day a bit nicer, you can help them grow.</h2>
+        <p data-i18n="patreon_p">I do most of this alone, and a lot of evenings go into bugs and rewrites. Patreon gives me time, better tools and the occasional artist to help things get bigger.</p>
+        <ol class="tiers">
+          <li><b data-i18n="t1_name">Supporter</b><span data-i18n="t1_desc">Access to patron-only posts</span></li>
+          <li><b data-i18n="t2_name">Friend</b><span data-i18n="t2_desc">Everything above, plus your name in the YouTube credits</span></li>
+          <li><b data-i18n="t3_name">Insider</b><span data-i18n="t3_desc">Everything above, plus your name in the game credits</span></li>
+          <li><b data-i18n="t4_name">Co-creator</b><span data-i18n="t4_desc">Everything above, plus a vote on the next feature each month</span></li>
+          <li><b data-i18n="t5_name">Patron</b><span data-i18n="t5_desc">Everything above, plus a hand-signed postcard every quarter</span></li>
+        </ol>
+        <div class="pbtns">
+          <a class="btn" href="https://youtube.com/@yourchannel" target="_blank" rel="noopener" data-i18n="btn_youtube">Follow me on YouTube →</a>
+          <a class="btn btn-dark" href="https://patreon.com/yourname" target="_blank" rel="noopener" data-i18n="btn_patreon">Support me on Patreon →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="thought" aria-labelledby="thought-label">
+    <div class="wrap">
+      <span class="eyebrow" id="thought-label" data-i18n="thought_label">Thought of the moment</span>
+      <p id="quote" aria-live="polite"></p>
+    </div>
+  </section>
+
+</main>
+  <footer class="site-foot">
+  <div class="wrap site-foot-in">
+    <div>© <span id="year"></span> Olga Schubert · oschubertt</div>
+    <nav aria-label="Legal" data-i18n-attr="aria-label:footer_legal">
+      <a href="/impressum.html" data-i18n="nav_impressum">Impressum</a>
+      <a href="/datenschutz.html" data-i18n="nav_datenschutz">Datenschutz</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="js/i18n.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
