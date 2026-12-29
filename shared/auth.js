@@ -94,7 +94,14 @@ export function createAuth({ clientId = PORTAL_CLIENT_ID, scope = PORTAL_SCOPE, 
     pending = (async () => {
       const tc = await ensureClient();
       return new Promise((resolve, reject) => {
-        tc.callback = resp => {
+        // If the popup is blocked the GIS callback never fires and the button
+        // looks dead. Fail loudly instead of hanging forever.
+        const timer = setTimeout(() => {
+          reject(new AuthError('timeout', 'Google не ответил за 60 секунд. Проверь блокировку всплывающих окон для этого сайта.'));
+        }, 60000);
+        const done = fn => value => { clearTimeout(timer); fn(value); };
+
+        tc.callback = done(resp => {
           if (resp.error) {
             reject(new AuthError(resp.error, resp.error_description || resp.error));
             return;
@@ -103,7 +110,10 @@ export function createAuth({ clientId = PORTAL_CLIENT_ID, scope = PORTAL_SCOPE, 
           // expires_in is in seconds; keep a 60s safety margin
           tokenExpiresAt = Date.now() + Math.max(0, (Number(resp.expires_in) || 3600) - 60) * 1000;
           resolve(token);
-        };
+        });
+        tc.error_callback = done(err => {
+          reject(new AuthError(err?.type || 'popup_failed', err?.message || 'Окно Google закрылось или было заблокировано.'));
+        });
         try {
           tc.requestAccessToken({ prompt });
         } catch (e) {

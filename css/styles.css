@@ -267,12 +267,12 @@ header {
 @media (max-width: 600px) {
   .hero { padding: 1.2rem 0 .4rem; }
   .hero .title {
-    font-size: clamp(1.95rem, 9.2vw, 3.1rem);
+    font-size: clamp(1.95rem, 10.2vw, 3.1rem);
     white-space: nowrap;
     margin-bottom: 1.9rem;
   }
   .stage { margin-top: .4rem; }
-  .role-over { top: 13%; }
+  .role-over { top: 5%; }
   .role-over .role {
     font-size: clamp(1.45rem, 8.2vw, 2.5rem);
     letter-spacing: .06em;

@@ -28,8 +28,11 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
     put: item => db.putLocal(item),
 
     async merge(remote) {
-      const locals = (await db.all()).filter(x => !x.deleted);
-      const byId = new Map(locals.map(x => [x.id, x]));
+      const allLocals = await db.all();
+      const locals = allLocals.filter(x => !x.deleted);
+      // includes tombstones: a local deletion must beat a remote copy, otherwise
+      // the pull resurrects everything the user deleted on this very device
+      const byId = new Map(allLocals.map(x => [x.id, x]));
       const pulled = [];
       const toPush = [];
 
@@ -42,6 +45,10 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
           continue;
         }
         const mine = byId.get(rec.id);
+        if (mine?.deleted) {
+          if ((mine.updatedAt || 0) >= (rec.updatedAt || 0)) { toPush.push(mine); continue; }
+          // remote is genuinely newer -> the item really was restored elsewhere
+        }
         if (!mine || (rec.updatedAt || 0) > (mine.updatedAt || 0)) {
           await db.putLocal(rec);
           dropUrl?.(rec.id);   // blob changed -> drop the cached object URL

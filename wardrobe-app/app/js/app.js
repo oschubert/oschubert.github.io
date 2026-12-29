@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=59';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=59';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=59';
-import { createDrive } from './drive.js?v=59';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=60';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=60';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=60';
+import { createDrive } from './drive.js?v=60';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -76,7 +76,13 @@ const DB = (() => {
     putLocal: item => run('readwrite', s => s.put(item)),
     put: async item => { await run('readwrite', s => s.put(item)); pushToDrive(item); },
     delLocal: id => run('readwrite', s => s.delete(id)),
-    del: async id => { await run('readwrite', s => s.delete(id)); drive.deleteItem(id); },
+    // Keep a tombstone instead of wiping the record: otherwise the next Drive
+    // pull finds nothing locally and treats the remote copy as new — the item
+    // the user just deleted comes back, even on the same phone.
+    del: async id => {
+      await run('readwrite', s => s.put({ id, deleted: true, updatedAt: Date.now() }));
+      drive.deleteItem(id);
+    },
   };
 })();
 
@@ -1185,7 +1191,7 @@ async function pushToDrive(item) {
 
 async function syncFromDrive() {
   await drive.pull();
-  items = await DB.all();
+  items = (await DB.all()).filter(it => !it.deleted);
   // the adapter already merged remote + local by version and dropped tombstones
   const remote = await drive.readOutfits();
   if (Array.isArray(remote)) {
@@ -1210,15 +1216,14 @@ const drive = createDrive({
 });
 
 function dismissWelcome() {
-  // Per app launch, not forever: the hint comes back next time you open the app.
-  try { sessionStorage.setItem(WELCOME_KEY, '1'); } catch {}
+  // No storage at all: the hint comes back on every page load until you sign in,
+  // which is exactly how it felt before. "Later" just closes it for now.
   $('welcomeDlg').close();
 }
 
 // The sign-in hint is shown once and only while the user is signed out.
 function maybeShowWelcome() {
   if (drive.signedIn()) return;
-  try { if (sessionStorage.getItem(WELCOME_KEY)) return; } catch { return; }
   $('welcomeDlg').showModal();
 }
 
@@ -1435,7 +1440,7 @@ maybeShowWelcome();
 DB.all()
   .then(async all => {
     const LEGACY = { outer:'outer_other', shoes:'shoes_other', sleep:'sleep_other', swim:'swim_other' };
-    items = all.map(it => ({ ...it, catId: LEGACY[it.catId] || it.catId, tags: it.tags.map(t => (isSeason(t) ? t : normTag(t))) }));
+    items = all.filter(it => !it.deleted).map(it => ({ ...it, catId: LEGACY[it.catId] || it.catId, tags: (it.tags || []).map(t => (isSeason(t) ? t : normTag(t))) }));
     buildFilters();
     renderOutfit();
     render();
