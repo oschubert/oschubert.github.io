@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=68';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=68';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=68';
-import { createDrive } from './drive.js?v=68';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=69';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=69';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=69';
+import { createDrive } from './drive.js?v=69';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -1242,7 +1242,7 @@ async function syncFromDrive() {
   note.hidden = false;
   document.body.classList.add('is-syncing');
   try {
-    await drive.pull();
+    const res = await drive.pull();
     items = (await DB.all()).filter(it => !it.deleted);
     // the adapter already merged remote + local by version and dropped tombstones
     const remote = await drive.readOutfits();
@@ -1254,6 +1254,7 @@ async function syncFromDrive() {
     buildFilters();
     renderOutfit();
     render();
+    return res;
   } finally {
     note.hidden = true;
     document.body.classList.remove('is-syncing');
@@ -1268,7 +1269,8 @@ const drive = createDrive({
   onSignedIn: async () => {
     toast(T('driveInDone'), 'ok');
     try {
-      await syncFromDrive();
+      const res = await syncFromDrive();
+      if (res) toast(T('syncedCount')(res.pulled || 0, res.pushed || 0), 'ok');
     } catch (e) {
       toast(T('syncFail') + (e?.message || ''), 'error');
     }
@@ -1468,14 +1470,22 @@ $('fileInput').onchange = e => {
   startNew(f).catch(err => toast(T('addError') + err.message, 'error'));
 };
 $('search').oninput = e => setFilter({ q: e.target.value });
+const isExpired = e => /expired|auth/i.test(e?.message || e?.code || '');
+
 $('btnDrive').onclick = async () => {
   // signed out -> sign in (and sync); signed in -> sync again, so the list can be
   // refreshed without signing out and back in
   if (!drive.signedIn()) return drive.signIn();
   try {
-    await syncFromDrive();
-    toast(T('synced'), 'ok');
+    const res = await syncFromDrive();
+    if (res) toast(T('syncedCount')(res.pulled || 0, res.pushed || 0), 'ok');
   } catch (e) {
+    if (isExpired(e)) {
+      // the token lives one hour; renew it on the spot — the click is the gesture
+      // browsers require, and signIn() syncs again when it succeeds
+      try { await drive.signIn(); } catch (err) { toast(T('syncFail') + (err?.message || ''), 'error'); }
+      return;
+    }
     toast(T('syncFail') + (e?.message || ''), 'error');
   }
 };

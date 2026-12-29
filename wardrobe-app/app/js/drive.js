@@ -229,8 +229,16 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
   }
 
   async function pull() {
-    if (!auth.getToken()) return;
-    await drive.sync();
+    // Silent no-op here used to look like "synced" while nothing happened.
+    if (!auth.getToken()) throw new Error('Google session expired');
+    let res = await drive.sync();
+    if (res?.skipped) {
+      // another sync was still running — wait for it and try once more
+      await new Promise(r => setTimeout(r, 900));
+      res = await drive.sync();
+    }
+    if (res?.skipped) throw new Error('Sync is already running, try again');
+    return res || { pulled: 0, pushed: 0, downloaded: 0 };
   }
 
   // No automatic sign-in on load: a Google window that opens and closes by itself
