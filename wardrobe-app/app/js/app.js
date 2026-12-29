@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=64';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=64';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=64';
-import { createDrive } from './drive.js?v=64';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=65';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=65';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=65';
+import { createDrive } from './drive.js?v=65';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -210,6 +210,19 @@ function buildFilterBar() {
     b.onclick = () => setFilter({ colors: filters.colors.includes(c.id) ? filters.colors.filter(x => x !== c.id) : [...filters.colors, c.id] });
     colorsBox.append(b);
   }
+  // chips for items that were saved without a colour
+  const noColor = document.createElement('button');
+  noColor.type = 'button';
+  noColor.className = 'swatch swatch-none';
+  noColor.title = T('noColor');
+  noColor.setAttribute('aria-label', T('noColor'));
+  noColor.setAttribute('aria-pressed', String(filters.colors.includes('none')));
+  noColor.onclick = () => setFilter({
+    colors: filters.colors.includes('none')
+      ? filters.colors.filter(x => x !== 'none')
+      : [...filters.colors, 'none'],
+  });
+  colorsBox.append(noColor);
 
   const tagsBox = $('fTags');
   tagsBox.innerHTML = '';
@@ -260,11 +273,16 @@ function buildFilters() {
 
 /* ---------- filter predicates ---------- */
 
+// 'none' is a real filter value: items saved without a colour
+const colorPasses = color => !filters.colors.length
+  || filters.colors.includes(color)
+  || (filters.colors.includes('none') && !color);
+
 function passes(it, { cat = true, fav = true } = {}) {
   const q = filters.q.trim().toLowerCase();
   return (!cat || matchCat(it, filters.cat))
     && (!cat || !filters.subs.length || filters.subs.includes(it.catId))
-    && (!filters.colors.length || filters.colors.includes(it.color))
+    && colorPasses(it.color)
     && (!filters.tags.length || filters.tags.some(t => it.tags.includes(t)))
     && (!fav || !filters.fav || it.fav)
     && (filters.worn === 'all' || (filters.worn === 'worn') === !!it.worn)
@@ -274,7 +292,7 @@ function passes(it, { cat = true, fav = true } = {}) {
 function outfitMatches(o) {
   const q = filters.q.trim().toLowerCase();
   const nameOk = !q || (o.name || '').toLowerCase().includes(q);
-  const colorOk = !filters.colors.length || SLOTS.some(s => (o.slots[s] || []).some(id => filters.colors.includes(itemById(id)?.color)));
+  const colorOk = !filters.colors.length || SLOTS.some(s => (o.slots[s] || []).some(id => colorPasses(itemById(id)?.color)));
   const tagOk = !filters.tags.length || filters.tags.some(t => (o.tags || []).includes(t));
   const wornOk = filters.worn === 'all' || (filters.worn === 'worn') === !!o.worn;
   return nameOk && colorOk && tagOk && wornOk;
@@ -1199,8 +1217,11 @@ const WELCOME_KEY = 'wardrobe-welcome-done';
 function syncDriveButton() {
   const button = $('btnDrive');
   const label = button.querySelector('span');
-  button.classList.toggle('is-on', drive.signedIn());
-  label.dataset.i18n = drive.signedIn() ? 'driveOut' : 'driveIn';
+  const inAccount = drive.signedIn();
+  button.classList.toggle('is-on', inAccount);
+  label.dataset.i18n = inAccount ? 'syncNow' : 'driveIn';
+  label.textContent = T(inAccount ? 'syncNow' : 'driveIn');
+  $('btnDriveOut').hidden = !inAccount;
   label.textContent = T(label.dataset.i18n);
 }
 
@@ -1213,17 +1234,26 @@ async function pushToDrive(item) {
 }
 
 async function syncFromDrive() {
-  await drive.pull();
-  items = (await DB.all()).filter(it => !it.deleted);
-  // the adapter already merged remote + local by version and dropped tombstones
-  const remote = await drive.readOutfits();
-  if (Array.isArray(remote)) {
-    savedOutfits = remote;
-    saveOutfits();
+  const note = $('syncNote');
+  note.hidden = false;
+  document.body.classList.add('is-syncing');
+  try {
+    await drive.pull();
+    items = (await DB.all()).filter(it => !it.deleted);
+    // the adapter already merged remote + local by version and dropped tombstones
+    const remote = await drive.readOutfits();
+    if (Array.isArray(remote)) {
+      savedOutfits = remote;
+      // persist only; pushing here would echo the same outfits straight back up
+      try { localStorage.setItem(OUTFIT_KEY, JSON.stringify(savedOutfits)); } catch {}
+    }
+    buildFilters();
+    renderOutfit();
+    render();
+  } finally {
+    note.hidden = true;
+    document.body.classList.remove('is-syncing');
   }
-  buildFilters();
-  renderOutfit();
-  render();
 }
 
 const drive = createDrive({
@@ -1233,7 +1263,11 @@ const drive = createDrive({
   onChange: syncDriveButton,
   onSignedIn: async () => {
     toast(T('driveInDone'), 'ok');
-    await syncFromDrive();
+    try {
+      await syncFromDrive();
+    } catch (e) {
+      toast(T('syncFail') + (e?.message || ''), 'error');
+    }
   },
   dropUrl,
 });
@@ -1430,8 +1464,18 @@ $('fileInput').onchange = e => {
   startNew(f).catch(err => toast(T('addError') + err.message, 'error'));
 };
 $('search').oninput = e => setFilter({ q: e.target.value });
-$('btnDrive').onclick = () => {
+$('btnDrive').onclick = async () => {
+  // signed out -> sign in (and sync); signed in -> sync again, so the list can be
+  // refreshed without signing out and back in
   if (!drive.signedIn()) return drive.signIn();
+  try {
+    await syncFromDrive();
+    toast(T('synced'), 'ok');
+  } catch (e) {
+    toast(T('syncFail') + (e?.message || ''), 'error');
+  }
+};
+$('btnDriveOut').onclick = () => {
   drive.signOut();
   toast(T('driveOutDone'), 'ok');
 };

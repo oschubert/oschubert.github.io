@@ -135,6 +135,11 @@ const I18N = {
 
     // google drive
     driveIn: 'Войти в Google',
+    syncNow: 'Синхронизировать',
+    synced: 'Синхронизировано',
+    syncFail: 'Не удалось синхронизировать: ',
+    syncing: 'Синхронизация…',
+    noColor: 'Без цвета',
     driveOut: 'Выйти из Google',
     driveInDone: 'Вы вошли в Google',
     driveOutDone: 'Вы вышли из Google',
@@ -284,6 +289,11 @@ const I18N = {
 
     // google drive
     driveIn: 'Sign in with Google',
+    syncNow: 'Sync now',
+    synced: 'Synced',
+    syncFail: 'Sync failed: ',
+    syncing: 'Syncing…',
+    noColor: 'No colour',
     driveOut: 'Sign out of Google',
     driveInDone: 'You are signed in to Google',
     driveOutDone: 'You signed out of Google',
@@ -433,6 +443,11 @@ const I18N = {
 
     // google drive
     driveIn: 'Mit Google anmelden',
+    syncNow: 'Jetzt synchronisieren',
+    synced: 'Synchronisiert',
+    syncFail: 'Synchronisierung fehlgeschlagen: ',
+    syncing: 'Synchronisierung…',
+    noColor: 'Ohne Farbe',
     driveOut: 'Von Google abmelden',
     driveInDone: 'Sie sind bei Google angemeldet',
     driveOutDone: 'Sie wurden von Google abgemeldet',
