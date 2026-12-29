@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=60';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=60';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=60';
-import { createDrive } from './drive.js?v=60';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=61';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=61';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=61';
+import { createDrive } from './drive.js?v=61';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -1125,9 +1125,11 @@ async function startNew(file) {
   showPhotoBusy(true);
   $('dlg').showModal();
 
+  let cut = false;
   let blob;
-  try { blob = await removeBg(file); } finally { showPhotoBusy(false); }
+  try { ({ blob, cut } = await removeBg(file)); } finally { showPhotoBusy(false); }
   if (current !== draft) return;
+  if (!cut) toast(T('bgSkipped'), 'error');
   draft.blob = blob;
   $('pvCut').src = URL.createObjectURL(blob);
 
@@ -1145,10 +1147,22 @@ async function startNew(file) {
   setBusy(false);
 }
 
+let busySince = 0;
 function showPhotoBusy(on) {
-  $('pvBusy').hidden = !on;
-  document.querySelector('.pv-wrap').classList.toggle('busy', on);
-  if (on) $('pvBusyText').textContent = T('processing');
+  const wrap = document.querySelector('.pv-wrap');
+  if (on) {
+    busySince = Date.now();
+    $('pvBusyText').textContent = T('processing');
+    $('pvBusy').hidden = false;
+    wrap.classList.add('busy');
+    return;
+  }
+  // A cut-out that finishes in 80 ms would otherwise flash by unnoticed.
+  const wait = Math.max(0, 500 - (Date.now() - busySince));
+  setTimeout(() => {
+    $('pvBusy').hidden = true;
+    wrap.classList.remove('busy');
+  }, wait);
 }
 
 async function replacePhoto(f, target) {
@@ -1156,7 +1170,8 @@ async function replacePhoto(f, target) {
   showPhotoBusy(true);
   setBusy(true);
   try {
-    const blob = await removeBg(f);
+    const { blob, cut } = await removeBg(f);
+    if (!cut) toast(T('bgSkipped'), 'error');
     if (current !== target) return;
     target.blob = blob;
     target.imgChanged = true;

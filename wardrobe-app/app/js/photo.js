@@ -72,13 +72,15 @@ async function trimBlob(blob) {
   }
 }
 
+/* Returns { blob, cut }: cut=false means the model never loaded and the photo is
+   saved untouched. The caller tells the user instead of failing silently. */
 export async function removeBg(file) {
   try {
     bgFn ??= (await import(BG_LIB)).removeBackground;
-    return await trimBlob(await bgFn(file));
+    return { blob: await trimBlob(await bgFn(file)), cut: true };
   } catch (e) {
     console.warn('Удаление фона недоступно, сохраняю фото как есть', e);
-    return shrinkBlob(file);
+    return { blob: await shrinkBlob(file), cut: false };
   }
 }
 
