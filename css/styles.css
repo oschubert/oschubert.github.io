@@ -249,6 +249,9 @@ header {
 }
 .all-apps:hover { background: var(--yellow); color: var(--dark); }
 @media (max-width: 760px) { .all-apps { margin-top: -.6rem; } }
+@media (max-width: 600px) {
+  .all-apps { display: flex; width: 100%; justify-content: center; margin: 0 0 2.2rem; }
+}
 
 /* upcoming apps in the universe grid */
 .links a.is-soon { opacity: .5; cursor: default; }

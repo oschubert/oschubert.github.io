@@ -129,7 +129,10 @@
       const res = await fetch('/apps.json', { cache: 'no-cache' });
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
-      render(Array.isArray(data) ? data : data.apps || []);
+      const list = Array.isArray(data) ? data : data.apps || [];
+      // the launcher lists launchable apps only; songs, books and the
+      // YouTube channel stay on the landing page
+      render(list.filter(a => a.inLauncher !== false));
       empty.hidden = true;
     } catch (e) {
       empty.hidden = false;

@@ -190,7 +190,8 @@
         "en": "Listen",
         "de": "Hören",
         "ru": "Слушать"
-      }
+      },
+      "inLauncher": false
     },
     {
       "id": "books-app",
@@ -217,7 +218,8 @@
         "en": "Read",
         "de": "Lesen",
         "ru": "Читать"
-      }
+      },
+      "inLauncher": false
     },
     {
       "id": "youtube",
@@ -245,7 +247,8 @@
         "en": "Watch",
         "de": "Ansehen",
         "ru": "Смотреть"
-      }
+      },
+      "inLauncher": false
     }
   ]
 }
