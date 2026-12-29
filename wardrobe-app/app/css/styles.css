@@ -514,3 +514,6 @@ img.no-photo{background:var(--hover);opacity:.5}
   border:1px solid color-mix(in srgb, var(--danger) 40%, transparent);
   color:var(--danger);font-size:13px;line-height:1.35;
 }
+
+/* Sync info in the welcome dialog. */
+.dlg-note{margin:12px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}

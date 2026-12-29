@@ -241,5 +241,6 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
     pushOutfits,
     readOutfits,
     pull,
+    lastSync: () => store.lastSync(),
   };
 }

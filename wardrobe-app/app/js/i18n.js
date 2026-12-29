@@ -143,6 +143,9 @@ const I18N = {
     driveNeedSignIn: 'Войдите в Google заново',
     welcomeTitle: 'Сохраните свои вещи',
     welcomeText: 'Вещи пока хранятся только на этом телефоне. Войдите в Google, чтобы они сохранялись в вашем Диске и не пропали.',
+    lastSync: when => `Последняя синхронизация: ${when}.`,
+    neverSynced: 'Синхронизации ещё не было.',
+    syncHint: 'Чтобы подтянуть изменения с другого устройства, войдите в Google.',
     welcomeIn: 'Войти в Google',
     welcomeLater: 'Позже',
 
@@ -289,6 +292,9 @@ const I18N = {
     driveNeedSignIn: 'Please sign in to Google again',
     welcomeTitle: 'Save your items',
     welcomeText: 'Items are only stored on this phone for now. Sign in with Google so they are saved to your Drive and not lost.',
+    lastSync: when => `Last sync: ${when}.`,
+    neverSynced: 'Never synced yet.',
+    syncHint: 'Sign in to Google to pull changes from another device.',
     welcomeIn: 'Sign in with Google',
     welcomeLater: 'Later',
 
@@ -435,6 +441,9 @@ const I18N = {
     driveNeedSignIn: 'Bitte erneut bei Google anmelden',
     welcomeTitle: 'Artikel sichern',
     welcomeText: 'Artikel werden vorerst nur auf diesem Telefon gespeichert. Melden Sie sich mit Google an, damit sie in Ihrem Drive gesichert werden und nicht verloren gehen.',
+    lastSync: when => `Letzte Synchronisierung: ${when}.`,
+    neverSynced: 'Noch nie synchronisiert.',
+    syncHint: 'Melde dich bei Google an, um Änderungen von einem anderen Gerät zu holen.',
     welcomeIn: 'Mit Google anmelden',
     welcomeLater: 'Später',
 

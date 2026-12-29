@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=63';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=63';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=63';
-import { createDrive } from './drive.js?v=63';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=64';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=64';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=64';
+import { createDrive } from './drive.js?v=64';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -1245,8 +1245,29 @@ function dismissWelcome() {
 }
 
 // The sign-in hint is shown once and only while the user is signed out.
+function syncStamp(ts) {
+  const d = new Date(ts);
+  const fmt = new Intl.DateTimeFormat(getLang(), {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+  });
+  return fmt.format(d);
+}
+
+async function fillWelcomeSync() {
+  const box = $('welcomeSync');
+  try {
+    const ts = await drive.lastSync();
+    box.textContent = ts
+      ? `${T('lastSync')(syncStamp(ts))} ${T('syncHint')}`
+      : `${T('neverSynced')} ${T('syncHint')}`;
+  } catch {
+    box.textContent = T('syncHint');
+  }
+}
+
 function maybeShowWelcome() {
   if (drive.signedIn()) return;
+  fillWelcomeSync();
   $('welcomeDlg').showModal();
 }
 
