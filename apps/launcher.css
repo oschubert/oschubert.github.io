@@ -112,25 +112,27 @@ a.app:hover .go{color:var(--yellow)}
 
 @media (max-width:560px){
   .bar{flex-direction:column;gap:16px}
-  .apps{grid-template-columns:1fr;border-radius:14px}
+  /* phone: separate tiles instead of one shared grid */
+  .apps{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;background:transparent;border:0;border-radius:0;
+    margin-bottom:36px;
+  }
+  .apps li{background:transparent}
   .app{
-    display:grid;grid-template-columns:46px minmax(0,1fr);
-    grid-template-areas:"ico t" "ico go";
-    column-gap:14px;row-gap:4px;align-items:center;
-    padding:14px 16px;
+    display:flex;flex-direction:column;align-items:flex-start;gap:10px;
+    height:100%;padding:16px 14px 14px;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
   }
   .app .ico{
-    grid-area:ico;display:flex;align-items:center;justify-content:center;
-    width:46px;height:46px;border-radius:13px;
+    display:flex;align-items:center;justify-content:center;
+    width:44px;height:44px;border-radius:12px;
     background:var(--panel-2);border:1px solid var(--line);color:var(--muted);
   }
   .app .ico svg{width:22px;height:22px}
-  .app .k{display:none}
-  .app .t{grid-area:t;font-size:1rem;margin:0}
-  .app .desc{display:none}
-  .app .go{grid-area:go;margin:0;font-size:.8rem}
-  .app.is-soon .ico{opacity:.6}
-  .app{min-height:0}
+  .app .k,.app .desc,.app .go{display:none}
+  .app .t{font-size:.95rem;line-height:1.15;margin:0}
+  .app.is-soon{opacity:.45}
 }
 
 @media (prefers-reduced-motion:reduce){

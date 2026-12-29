@@ -112,7 +112,7 @@ h2{font-size:clamp(1.4rem,3vw,1.9rem);font-weight:800;margin-bottom:1.4rem}
 @media (max-width:820px){
   .hero{grid-template-columns:1fr;gap:1.2rem;padding-top:1.4rem;padding-bottom:1rem}
   .hero h1{font-size:clamp(2.2rem,11vw,3.2rem)}
-  .hero-art{order:-1;max-width:150px;border-radius:20px;justify-self:start}
+  .hero-art{display:none}
   .cta{flex-direction:column;margin-bottom:1.6rem}
   .cta .brand-btn{width:100%;justify-content:center}
   .meta{gap:.8rem 1rem}

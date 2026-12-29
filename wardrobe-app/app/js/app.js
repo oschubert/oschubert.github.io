@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=58';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=58';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=58';
-import { createDrive } from './drive.js?v=58';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=59';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=59';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=59';
+import { createDrive } from './drive.js?v=59';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -1210,14 +1210,15 @@ const drive = createDrive({
 });
 
 function dismissWelcome() {
-  try { localStorage.setItem(WELCOME_KEY, '1'); } catch {}
+  // Per app launch, not forever: the hint comes back next time you open the app.
+  try { sessionStorage.setItem(WELCOME_KEY, '1'); } catch {}
   $('welcomeDlg').close();
 }
 
 // The sign-in hint is shown once and only while the user is signed out.
 function maybeShowWelcome() {
   if (drive.signedIn()) return;
-  try { if (localStorage.getItem(WELCOME_KEY)) return; } catch { return; }
+  try { if (sessionStorage.getItem(WELCOME_KEY)) return; } catch { return; }
   $('welcomeDlg').showModal();
 }
 

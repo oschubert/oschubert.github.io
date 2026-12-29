@@ -103,35 +103,44 @@ const dict = {
   },
 };
 
-const MEDIA = [
-  { src: 'img/01-add-item.gif', cap: 'shot1' },
-  { src: 'img/02-filters.gif', cap: 'shot2' },
-  { src: 'img/03-outfits.gif', cap: 'shot3' },
-];
+// Real GIFs go here once they exist: { src: 'img/01-add-item.gif', cap: 'shot1' }.
+// While the list is empty the gallery renders the same number of placeholder
+// tiles and never requests a file that is not there (that only produced 404s).
+const MEDIA = [];
+const SHOTS = ['shot1', 'shot2', 'shot3'];
 
 const i18n = createI18n({ dict, fallback: 'en' });
 
 function renderGallery() {
   const box = document.getElementById('gallery');
   box.innerHTML = '';
-  for (const item of MEDIA) {
+  const total = Math.max(MEDIA.length, SHOTS.length);
+  for (let i = 0; i < total; i++) {
+    const item = MEDIA[i];
+    const key = item?.cap || SHOTS[i];
     const fig = document.createElement('figure');
     fig.className = 'shot';
 
     const caption = document.createElement('figcaption');
-    caption.textContent = i18n.t(item.cap);
+    caption.textContent = i18n.t(key);
 
-    const img = document.createElement('img');
-    img.loading = 'lazy';
-    img.alt = i18n.t(item.cap);
-    img.src = item.src;
-    img.addEventListener('error', () => {
+    if (item?.src) {
+      const img = document.createElement('img');
+      img.loading = 'lazy';
+      img.alt = i18n.t(key);
+      img.src = item.src;
+      img.addEventListener('error', () => {
+        fig.classList.add('is-empty');
+        fig.dataset.empty = i18n.t('shot_empty');
+        img.remove();
+      });
+      fig.append(img);
+    } else {
       fig.classList.add('is-empty');
       fig.dataset.empty = i18n.t('shot_empty');
-      img.remove();
-    });
+    }
 
-    fig.append(img, caption);
+    fig.append(caption);
     box.append(fig);
   }
 }

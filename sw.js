@@ -2,7 +2,7 @@
 // - navigations: network first, fall back to the cached launcher when offline
 // - static assets: stale-while-revalidate
 // - never caches Drive API calls or non-GET requests
-const VERSION = 'cu-v2';
+const VERSION = 'cu-v3';
 const SHELL = [
   '/apps/',
   '/apps/launcher.css',
