@@ -2,7 +2,7 @@
 // - navigations: network first, fall back to the cached launcher when offline
 // - static assets: stale-while-revalidate
 // - never caches Drive API calls or non-GET requests
-const VERSION = 'cu-v1';
+const VERSION = 'cu-v2';
 const SHELL = [
   '/apps/',
   '/apps/launcher.css',
@@ -12,6 +12,9 @@ const SHELL = [
   '/shared/shell.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/icons/icon-maskable-192.png',
+  '/icons/icon-maskable-512.png',
+  '/shared/brand.css',
   '/icons/favicon-32.png',
   '/icons/apple-touch-icon-180.png',
   '/shared/fonts/Manrope-VariableFont_wght.ttf',

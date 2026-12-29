@@ -1,7 +1,7 @@
 {
   "id": "/apps/",
   "name": "Creative Universe",
-  "short_name": "Creative",
+  "short_name": "Creative Universe",
   "description": "Every app of my creative universe in one place.",
   "start_url": "/apps/",
   "scope": "/",
@@ -26,6 +26,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/icons/icon-maskable-512.png",

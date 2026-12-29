@@ -44,6 +44,21 @@
     if (LANGS.includes(stored)) lang = stored;
   } catch (e) {}
 
+
+  /* Line glyphs for the phone layout — the desktop tiles stay typographic. */
+  const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICONS = {
+    hanger:   svg('<path d="M12 7.6a2 2 0 1 0-2-2"/><path d="M12 7.6v1.7L3.9 14a1.3 1.3 0 0 0 .7 2.4h14.8a1.3 1.3 0 0 0 .7-2.4L12 9.3z"/>'),
+    pot:      svg('<path d="M5 9.5h14v6a3.5 3.5 0 0 1-3.5 3.5h-7A3.5 3.5 0 0 1 5 15.5z"/><path d="M3 9.5h18"/><path d="M9.5 6.2c0-.9.9-1.1.9-2"/><path d="M13.8 6.2c0-.9.9-1.1.9-2"/>'),
+    moon:     svg('<path d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8 8.4 8.4 0 1 0 20.2 14.6z"/>'),
+    leaf:     svg('<path d="M4.5 19.5c0-8.5 5.8-13.5 15-13.5 0 9.4-5.6 13.5-13 13.5z"/><path d="M4.5 19.5c3.6-5.6 7.5-8 11.5-9"/>'),
+    calendar: svg('<rect x="3.6" y="5.2" width="16.8" height="15.2" rx="3"/><path d="M8.2 3.2v4M15.8 3.2v4M3.6 10.2h16.8"/>'),
+    flower:   svg('<circle cx="12" cy="8.2" r="1.9"/><circle cx="8.2" cy="12" r="1.9"/><circle cx="15.8" cy="12" r="1.9"/><circle cx="12" cy="15.8" r="1.9"/><path d="M12 17.7v3.1"/>'),
+    note:     svg('<circle cx="7.8" cy="17.2" r="2.4"/><path d="M10.2 17.2V5.4l8.2-1.6v9.2"/><circle cx="16" cy="14.4" r="2.4"/>'),
+    book:     svg('<path d="M4.4 5.6A2.6 2.6 0 0 1 7 3h13v14.4H7A2.6 2.6 0 0 0 4.4 20z"/><path d="M4.4 20A2.6 2.6 0 0 1 7 17.4h13V21H7a2.6 2.6 0 0 1-2.6-2.6z"/>'),
+    play:     svg('<circle cx="12" cy="12" r="8.6"/><path d="M10.3 8.6l5.4 3.4-5.4 3.4z"/>'),
+  };
+
   const pick = obj => (obj == null ? '' : typeof obj === 'string' ? obj : obj[lang] ?? obj[FB] ?? Object.values(obj)[0] ?? '');
 
   function applyStatic() {
@@ -87,6 +102,7 @@
       el.setAttribute('aria-label', parts.join(' — '));
 
       el.innerHTML = [
+        `<span class="ico">${ICONS[app.icon] || ''}</span>`,
         `<span class="k">${pick(app.kind)}</span>`,
         `<span class="t">${title}</span>`,
         `<span class="desc">${pick(app.desc)}</span>`,

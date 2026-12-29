@@ -134,7 +134,9 @@ export function createAuth({ clientId = PORTAL_CLIENT_ID, scope = PORTAL_SCOPE, 
     if (!account) return false;
     if (token && Date.now() < tokenExpiresAt) return true;
     try {
-      await requestToken({ prompt: '' });
+      // 'none' = no popup, no consent screen. If the browser has no session the
+      // request fails fast and we simply stay signed out.
+      await requestToken({ prompt: 'none' });
       // A token alone does not tell us *who* signed in: the browser may be
       // logged into a different Google account than last time. Sync silently
       // only when the identity matches, otherwise fall back to an explicit

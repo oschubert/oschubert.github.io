@@ -497,3 +497,12 @@ aside#outfit.pop .outfit-actions{display:grid}
   .card-actions{padding:8px;gap:6px}
   .card-actions .fav,.card-actions .look,.card-actions .worn{width:34px;height:34px}
 }
+
+/* Item without a photo (e.g. the image file is gone from Drive): show a neutral
+   frame instead of a broken image. */
+img.no-photo{background:var(--hover);opacity:.5}
+
+/* The logo doubles as the way back to the launcher. */
+.brand-home{display:inline-flex;align-items:center;border-radius:10px;text-decoration:none;color:inherit}
+.brand-home:hover{opacity:.75}
+.brand-home:focus-visible{outline:2px solid var(--accent);outline-offset:3px}

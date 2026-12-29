@@ -231,10 +231,16 @@ export function createDrive({ appId, getToken, store, t = k => k, toast, rootNam
     const record = await readJSON(itemFile(id));
     if (!record) return null;
     if (record.imgName) {
-      const file = await findFile(record.imgName);
-      if (file) {
-        const blob = await (await req(`${API}/${file.id}?alt=media`)).blob();
-        record.blob = blob;
+      // A single missing image must not abort the whole sync: the record is
+      // still valid, only its photo is gone. The UI shows a placeholder.
+      try {
+        const file = await findFile(record.imgName);
+        if (file) {
+          const blob = await (await req(`${API}/${file.id}?alt=media`)).blob();
+          record.blob = blob;
+        }
+      } catch (e) {
+        console.warn('[drive] image missing for', id, e?.message || e);
       }
     }
     record.updatedAt = record.updatedAt || remoteUpdatedAt || Date.now();

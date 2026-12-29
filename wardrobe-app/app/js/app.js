@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=56';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=56';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=56';
-import { createDrive } from './drive.js?v=56';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=58';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=58';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=58';
+import { createDrive } from './drive.js?v=58';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -89,8 +89,19 @@ let current = null;
 const urls = new Map();
 
 const urlFor = it => {
-  if (!urls.has(it.id)) urls.set(it.id, URL.createObjectURL(it.blob));
-  return urls.get(it.id);
+  // After a Drive pull an item can carry imgName but no blob (photo deleted in
+  // Drive, download failed, quota). Creating an object URL from undefined throws
+  // and used to abort the whole render, so missing photos are simply "no photo".
+  if (it.blob instanceof Blob) {
+    if (!urls.has(it.id)) urls.set(it.id, URL.createObjectURL(it.blob));
+    return urls.get(it.id);
+  }
+  return urls.get(it.id) || '';
+};
+const setPhoto = (img, it) => {
+  const u = urlFor(it);
+  if (u) { img.src = u; img.classList.remove('no-photo'); }
+  else { img.removeAttribute('src'); img.classList.add('no-photo'); }
 };
 const dropUrl = id => { if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); } };
 const itemById = id => items.find(x => x.id === id);
@@ -332,7 +343,7 @@ function render() {
     const img = document.createElement('img');
     img.alt = name;
     img.loading = 'lazy';
-    img.src = urlFor(it);
+    setPhoto(img, it);
     pic.append(img);
 
     const fav = document.createElement('button');
@@ -571,7 +582,7 @@ function renderSaved() {
       pic.className = 'thumb-pic';
       const img = document.createElement('img');
       img.alt = it.name;
-      img.src = urlFor(it);
+      setPhoto(img, it);
       pic.append(img);
       row.append(pic);
     }
@@ -640,7 +651,7 @@ function renderOutfit() {
       pic.className = 'thumb-pic';
       const img = document.createElement('img');
       img.alt = it.name;
-      img.src = urlFor(it);
+      setPhoto(img, it);
       pic.append(img);
       const x = document.createElement('button');
       x.type = 'button';
@@ -712,7 +723,7 @@ function renderPicker() {
     const pic = document.createElement('span');
     pic.className = 'pick-pic';
     const img = document.createElement('img');
-    img.src = urlFor(it);
+    setPhoto(img, it);
     img.alt = '';
     img.loading = 'lazy';
     pic.append(img);
@@ -1087,7 +1098,7 @@ function openEditor(it) {
   current = { ...it };
   $('dlgTitle').dataset.i18n = 'editTitle';
   $('dlgTitle').textContent = T('editTitle');
-  $('pvCut').src = urlFor(it);
+  { const u = urlFor(it); if (u) $('pvCut').src = u; else $('pvCut').removeAttribute('src'); }
   $('fHint').textContent = '';
   $('btnDelete').hidden = false;
   setForm(current);

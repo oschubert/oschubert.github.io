@@ -11,6 +11,7 @@
 :root{
   --bg:#141320;
   --panel:#191826;
+  --panel-2:#201e2c;
   --line:#2b2937;
   --text:#f4f2ec;
   --muted:#a5a2b3;
@@ -92,6 +93,8 @@ a.app:hover .go{color:var(--yellow)}
   transition:color .16s;
 }
 
+.app .ico{display:none}
+
 .app.is-soon{opacity:.5}
 .app.is-soon .go{color:var(--muted)}
 
@@ -109,7 +112,24 @@ a.app:hover .go{color:var(--yellow)}
 
 @media (max-width:560px){
   .bar{flex-direction:column;gap:16px}
-  .apps{grid-template-columns:1fr}
+  .apps{grid-template-columns:1fr;border-radius:14px}
+  .app{
+    display:grid;grid-template-columns:46px minmax(0,1fr);
+    grid-template-areas:"ico t" "ico go";
+    column-gap:14px;row-gap:4px;align-items:center;
+    padding:14px 16px;
+  }
+  .app .ico{
+    grid-area:ico;display:flex;align-items:center;justify-content:center;
+    width:46px;height:46px;border-radius:13px;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--muted);
+  }
+  .app .ico svg{width:22px;height:22px}
+  .app .k{display:none}
+  .app .t{grid-area:t;font-size:1rem;margin:0}
+  .app .desc{display:none}
+  .app .go{grid-area:go;margin:0;font-size:.8rem}
+  .app.is-soon .ico{opacity:.6}
   .app{min-height:0}
 }
 

@@ -11,6 +11,7 @@ import { createDrive as createPortalDrive } from '/shared/drive.js';
 const APP_ID = 'wardrobe-app';       // = /shared Drive folder = /wardrobe-app/
 const ACCOUNT_KEY = 'wardrobe-account';
 const SYNC_KEY = 'wardrobe-last-sync';
+const OPTIN_KEY = 'wardrobe-sync-on';   // '1' only after the user signed in on purpose
 
 const ls = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -89,12 +90,14 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
       toast('Google: ' + e.message, 'error');
       return;
     }
+    ls.set(OPTIN_KEY, '1');   // from now on the session may be restored quietly
     onChange?.();
     if (await guardAccount(res.account)) await onSignedIn?.();
   }
 
   function signOut() {
     auth.signOut();
+    ls.set(OPTIN_KEY, null);
     onChange?.();
   }
 
@@ -218,12 +221,15 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
     await drive.sync();
   }
 
-  // Restore the session quietly on load so the first tap is not needed and the
-  // data is fresh. Toast is expected here: it comes from onSignedIn in app.js.
-  if (auth.account()) {
+  // Restore the session quietly on load — but only for someone who signed in on
+  // purpose before, and never with a popup (trySilentSignIn uses prompt:'none').
+  // A visitor who chose "later" stays signed out until they ask.
+  if (auth.account() && ls.get(OPTIN_KEY) === '1') {
     setTimeout(async () => {
-      const ok = await auth.trySilentSignIn();
-      if (ok) { onChange?.(); await onSignedIn?.(); }
+      try {
+        const ok = await auth.trySilentSignIn();
+        if (ok) { onChange?.(); await onSignedIn?.(); }
+      } catch (e) { /* stay local-first, no popup, no toast */ }
     }, 400);
   }
 
