@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=65';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=65';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=65';
-import { createDrive } from './drive.js?v=65';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=67';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=67';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=67';
+import { createDrive } from './drive.js?v=67';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -1479,8 +1479,6 @@ $('btnDriveOut').onclick = () => {
   drive.signOut();
   toast(T('driveOutDone'), 'ok');
 };
-$('welcomeIn').onclick = () => { dismissWelcome(); drive.signIn(); };
-$('welcomeLater').onclick = dismissWelcome;
 
 $('dTags').addEventListener('input', showTagSuggestions);
 $('dTags').addEventListener('blur', () => { commitTagInput(); });

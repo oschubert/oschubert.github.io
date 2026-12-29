@@ -302,6 +302,7 @@ body:has(dialog[open]){overflow:hidden}
   .top .seg button{height:100%;padding:0 10px}
   #btnTheme{grid-column:3;grid-row:1;width:40px;height:40px;padding:0;justify-content:center}
   #btnDrive{grid-column:1 / -1;grid-row:2;width:100%;height:42px;justify-content:center;font-size:15px;margin:0}
+  #btnDriveOut{grid-column:1 / -1;grid-row:3;width:100%;height:42px;justify-content:center;font-size:15px;margin:0}
   .tb-txt{display:none}
   .mob-only{display:inline-flex!important}
   #fbar{display:none}
@@ -518,9 +519,16 @@ img.no-photo{background:var(--hover);opacity:.5}
 /* Sync info in the welcome dialog. */
 .dlg-note{margin:12px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
 
-/* Sync status above the grid. */
-.sync-note{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13px;color:var(--muted)}
-body.is-syncing .grid{opacity:.4;pointer-events:none;transition:opacity .2s}
+/* Sync status as an overlay on top of the clothes grid. */
+.grid-wrap{position:relative}
+.sync-note{
+  position:absolute;inset:0;z-index:3;margin:0;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  border-radius:14px;
+  background:color-mix(in srgb, var(--bg) 55%, transparent);
+  font-size:14px;font-weight:600;color:var(--text);
+}
+body.is-syncing .grid{opacity:.35;pointer-events:none;transition:opacity .2s}
 .swatch-none{
   background:repeating-linear-gradient(45deg,#fff 0 5px,#e3e0d8 5px 10px);
   box-shadow:inset 0 0 0 1px rgba(128,128,128,.45);
