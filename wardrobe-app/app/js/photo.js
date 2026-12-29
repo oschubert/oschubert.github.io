@@ -72,16 +72,126 @@ async function trimBlob(blob) {
   }
 }
 
-/* Returns { blob, cut }: cut=false means the model never loaded and the photo is
-   saved untouched. The caller tells the user instead of failing silently. */
+const withTimeout = (p, ms) => Promise.race([
+  p,
+  new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)),
+]);
+
+/* Local cut-out: no model, no network. Flood-fills the background from the photo
+   border with a colour tolerance and feathers the edge. Works well for clothes on
+   a plain wall / floor / hanger, which is what most wardrobe photos are. */
+async function cutOutLocal(file) {
+  const small = await shrinkBlob(file);
+  const bmp = await createImageBitmap(small);
+  const W = bmp.width, H = bmp.height;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0);
+  bmp.close?.();
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+
+  // 1) background colour = median of the border pixels
+  const border = [];
+  for (let x = 0; x < W; x += 2) border.push((0 * W + x) * 4, ((H - 1) * W + x) * 4);
+  for (let y = 0; y < H; y += 2) border.push((y * W + 0) * 4, (y * W + W - 1) * 4);
+  const median = k => {
+    const v = border.map(i => d[i + k]).sort((a, b) => a - b);
+    return v[v.length >> 1];
+  };
+  const bg = [median(0), median(1), median(2)];
+
+  // 2) flood fill from every border pixel that matches the background
+  const tol = 40, tol2 = tol * tol;
+  const step = 26, step2 = step * step;   // how much a colour may jump in one pixel
+  const mask = new Uint8Array(W * H);
+  const stack = [];
+  const similar = (i, j) => {
+    const dr = d[i] - d[j], dg = d[i + 1] - d[j + 1], db = d[i + 2] - d[j + 2];
+    return dr * dr + dg * dg + db * db;
+  };
+  // A pixel joins the background when it is close to the background colour AND the
+  // jump from its neighbour is small. The second condition keeps the fill from
+  // leaking into the garment through a sharp edge (a white shirt on a white wall).
+  const visit = (p, from) => {
+    if (mask[p]) return;
+    const i = p * 4;
+    const dr = d[i] - bg[0], dg = d[i + 1] - bg[1], db = d[i + 2] - bg[2];
+    if (dr * dr + dg * dg + db * db > tol2) return;
+    if (from >= 0 && similar(i, from * 4) > step2) return;
+    mask[p] = 1; stack.push(p);
+  };
+  for (let x = 0; x < W; x++) { visit(x, -1); visit((H - 1) * W + x, -1); }
+  for (let y = 0; y < H; y++) { visit(y * W, -1); visit(y * W + W - 1, -1); }
+  while (stack.length) {
+    const p = stack.pop();
+    const x = p % W, y = (p - x) / W;
+    if (x > 0) visit(p - 1, p);
+    if (x < W - 1) visit(p + 1, p);
+    if (y > 0) visit(p - W, p);
+    if (y < H - 1) visit(p + W, p);
+  }
+
+  let removed = 0;
+  for (let p = 0; p < mask.length; p++) removed += mask[p];
+  const frac = removed / (W * H);
+  // nothing sensible was removed, or almost the whole photo is "background"
+  if (frac < 0.04 || frac > 0.92) return { blob: small, cut: false };
+  // the garment itself must survive: too little left means the fill ate it
+  if (1 - frac < 0.08) return { blob: small, cut: false };
+
+  // 3) feather the edge: alpha = blurred mask
+  const alpha = new Float32Array(W * H);
+  for (let p = 0; p < W * H; p++) alpha[p] = mask[p] ? 0 : 255;
+  const tmp = new Float32Array(W * H);
+  const box = (src, dst, r) => {
+    for (let y = 0; y < H; y++) {
+      let sum = 0, n = 0;
+      for (let x = 0; x < W; x++) {
+        sum += src[y * W + x]; n++;
+        if (x - r - 1 >= 0) { sum -= src[y * W + x - r - 1]; n--; }
+        dst[y * W + x] = sum / n;
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      let sum = 0, n = 0;
+      for (let y = 0; y < H; y++) {
+        sum += dst[y * W + x]; n++;
+        if (y - r - 1 >= 0) { sum -= dst[(y - r - 1) * W + x]; n--; }
+        dst[y * W + x] = sum / n;
+      }
+    }
+  };
+  box(alpha, tmp, 1);
+  const feathered = new Float32Array(W * H);
+  box(tmp, feathered, 1);
+  for (let p = 0; p < W * H; p++) d[p * 4 + 3] = Math.round(feathered[p]);
+
+  ctx.putImageData(img, 0, 0);
+  const png = await new Promise(r => c.toBlob(r, 'image/png'));
+  if (!png) return { blob: small, cut: false };
+  return { blob: await trimBlob(png), cut: true, how: 'local' };
+}
+
+/* Returns { blob, cut, how }: cut=false means nothing was removed and the photo is
+   saved untouched. Order: the CDN model (best edges) -> local flood fill ->
+   save as is. Everything runs offline after the first attempt. */
 export async function removeBg(file) {
   try {
-    bgFn ??= (await import(BG_LIB)).removeBackground;
-    return { blob: await trimBlob(await bgFn(file)), cut: true };
+    bgFn ??= (await withTimeout(import(BG_LIB), 12000)).removeBackground;
+    const out = await withTimeout(bgFn(file), 45000);
+    return { blob: await trimBlob(out), cut: true, how: 'model' };
   } catch (e) {
-    console.warn('Удаление фона недоступно, сохраняю фото как есть', e);
-    return { blob: await shrinkBlob(file), cut: false };
+    console.warn('Модель вырезания фона недоступна, пробую локально:', e?.message || e);
   }
+  try {
+    const r = await cutOutLocal(file);
+    if (r.cut) return r;
+  } catch (e) {
+    console.warn('Локальное вырезание не удалось:', e?.message || e);
+  }
+  return { blob: await shrinkBlob(file), cut: false, how: 'none' };
 }
 
 function loadImg(src) {

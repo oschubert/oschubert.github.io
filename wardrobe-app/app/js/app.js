@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=61';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=61';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=61';
-import { createDrive } from './drive.js?v=61';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=62';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=62';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=62';
+import { createDrive } from './drive.js?v=62';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -1084,6 +1084,12 @@ function setForm(v) {
   buildDialogSeasons();
 }
 
+function showNotice(msg = '') {
+  const el = $('fNotice');
+  el.textContent = msg;
+  el.hidden = !msg;
+}
+
 function setBusy(busy, msg = '') {
   const st = $('fStatus');
   st.replaceChildren();
@@ -1106,6 +1112,7 @@ function openEditor(it) {
   $('dlgTitle').textContent = T('editTitle');
   { const u = urlFor(it); if (u) $('pvCut').src = u; else $('pvCut').removeAttribute('src'); }
   $('fHint').textContent = '';
+  showNotice('');
   $('btnDelete').hidden = false;
   setForm(current);
   setBusy(false);
@@ -1119,6 +1126,7 @@ async function startNew(file) {
   $('dlgTitle').textContent = T('newTitle');
   $('pvCut').removeAttribute('src');
   $('fHint').textContent = '';
+  showNotice('');
   $('btnDelete').hidden = true;
   setForm(draft);
   setBusy(true);
@@ -1129,7 +1137,7 @@ async function startNew(file) {
   let blob;
   try { ({ blob, cut } = await removeBg(file)); } finally { showPhotoBusy(false); }
   if (current !== draft) return;
-  if (!cut) toast(T('bgSkipped'), 'error');
+  if (!cut) showNotice(T('bgSkipped'));
   draft.blob = blob;
   $('pvCut').src = URL.createObjectURL(blob);
 
@@ -1171,7 +1179,7 @@ async function replacePhoto(f, target) {
   setBusy(true);
   try {
     const { blob, cut } = await removeBg(f);
-    if (!cut) toast(T('bgSkipped'), 'error');
+    if (!cut) showNotice(T('bgSkipped'));
     if (current !== target) return;
     target.blob = blob;
     target.imgChanged = true;
