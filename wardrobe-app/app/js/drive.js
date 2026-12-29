@@ -24,7 +24,10 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
   /* The wardrobe's own IndexedDB understands all/putLocal/delLocal. Wrap it into
      the store shape that /shared/drive.js expects (all / put / merge / meta). */
   const store = {
-    all: async () => (await db.all()).filter(x => !x.deleted),
+    // Tombstones included on purpose: the sync engine needs to see them to push
+    // deletions to Drive and to keep the remote index entry from resurrecting
+    // the item on the next pull.
+    all: async () => (await db.all()),
     put: item => db.putLocal(item),
 
     async merge(remote) {
@@ -39,7 +42,9 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
       for (const rec of remote) {
         if (!rec || !rec.id) continue;
         if (rec.deleted) {
-          await db.delLocal(rec.id);
+          // Keep the tombstone locally instead of wiping the row: then this device
+          // also remembers the deletion and cannot resurrect the item later.
+          await db.putLocal({ id: rec.id, deleted: true, updatedAt: rec.updatedAt || Date.now() });
           dropUrl?.(rec.id);
           pulled.push(rec.id);
           continue;

@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=67';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=67';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=67';
-import { createDrive } from './drive.js?v=67';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=68';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=68';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=68';
+import { createDrive } from './drive.js?v=68';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -80,7 +80,11 @@ const DB = (() => {
     // pull finds nothing locally and treats the remote copy as new — the item
     // the user just deleted comes back, even on the same phone.
     del: async id => {
-      await run('readwrite', s => s.put({ id, deleted: true, updatedAt: Date.now() }));
+      // The tombstone must be newer than the record it replaces, otherwise a
+      // device whose clock runs ahead keeps its local copy and the item survives.
+      const old = await run('readonly', s => s.get(id));
+      const stamp = Math.max(Date.now(), (old?.updatedAt || 0) + 1);
+      await run('readwrite', s => s.put({ id, deleted: true, updatedAt: stamp }));
       drive.deleteItem(id);
     },
   };
@@ -1479,6 +1483,8 @@ $('btnDriveOut').onclick = () => {
   drive.signOut();
   toast(T('driveOutDone'), 'ok');
 };
+$('welcomeLater').onclick = dismissWelcome;
+$('welcomeIn').onclick = () => { dismissWelcome(); drive.signIn(); };
 
 $('dTags').addEventListener('input', showTagSuggestions);
 $('dTags').addEventListener('blur', () => { commitTagInput(); });
