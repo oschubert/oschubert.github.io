@@ -8,7 +8,9 @@
 // Both fail soft: if the CDN is blocked or the device is offline the photo is saved
 // as-is (only downscaled) and the category is picked by hand.
 
-const BG_LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/dist/index.mjs';
+// jsdelivr ships the raw ESM build, which imports bare names like "ndarray" —
+// the browser cannot resolve those. esm.sh bundles the dependencies.
+const BG_LIB = 'https://esm.sh/@imgly/background-removal@1.5.5?bundle';
 const TF_LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.0';
 let bgFn = null, clf = null;
 

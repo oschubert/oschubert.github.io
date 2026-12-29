@@ -228,17 +228,9 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
     await drive.sync();
   }
 
-  // Restore the session quietly on load — but only for someone who signed in on
-  // purpose before, and never with a popup (trySilentSignIn uses prompt:'none').
-  // A visitor who chose "later" stays signed out until they ask.
-  if (auth.account() && ls.get(OPTIN_KEY) === '1') {
-    setTimeout(async () => {
-      try {
-        const ok = await auth.trySilentSignIn();
-        if (ok) { onChange?.(); await onSignedIn?.(); }
-      } catch (e) { /* stay local-first, no popup, no toast */ }
-    }, 400);
-  }
+  // No automatic sign-in on load: a Google window that opens and closes by itself
+  // looked like a jump in the UI. The session is restored only when the user taps
+  // the Google button, and the local data is available without any of it.
 
   return {
     signIn,
