@@ -158,12 +158,15 @@ export function createDrive({ appId, getToken, store, t = k => k, toast, rootNam
     return indexData;
   }
 
-  async function writeIndex(items, accountSub) {
+  async function writeIndex(items, accountSub, deleted) {
     const payload = {
       schemaVersion: 1,
       updatedAt: Date.now(),
       accountSub: accountSub || indexData?.accountSub || null,
       items,
+      // Tombstones live here, not as item-<id>.json files: the folder stays clean
+      // while other devices still learn about deletions.
+      deleted: deleted || indexData?.deleted || {},
     };
     indexData = payload;
     await writeJSON('index.json', payload);
@@ -203,7 +206,7 @@ export function createDrive({ appId, getToken, store, t = k => k, toast, rootNam
 
     const idx = (await readIndex()) || { items: {}, accountSub: await store?.accountId?.() };
     idx.items = { ...(idx.items || {}), [record.id]: record.updatedAt };
-    await writeIndex(idx.items, idx.accountSub);
+    await writeIndex(idx.items, idx.accountSub, idx.deleted);
 
     if (record.imgName && record.imgName !== item.imgName && store) {
       await store.put({ ...item, imgName: record.imgName });
@@ -214,22 +217,31 @@ export function createDrive({ appId, getToken, store, t = k => k, toast, rootNam
   async function remove(id, updatedAt = Date.now()) {
     if (!getToken()) return;
     await ensureAppFolder();
-    if (!fileMap) await refreshFileMap();
-    // Tombstone stays in the folder so other devices learn about the deletion.
-    await writeJSON(itemFile(id), { id, deleted: true, updatedAt });
+    await refreshFileMap();          // fresh map: the photo may be brand new
+    const idx = (await readIndex()) || { items: {}, deleted: {}, accountSub: await store?.accountId?.() };
+
+    const items = { ...(idx.items || {}) };
+    delete items[id];
+    const deleted = { ...(idx.deleted || {}), [id]: updatedAt };
+
+    // remove the record file (also covers legacy tombstone files) and its photos
+    if (fileMap.has(itemFile(id))) await deleteFileByName(itemFile(id));
     for (const key of Array.from(fileMap.keys())) {
       if (key.startsWith(`img-${id}-`)) await deleteFileByName(key);
     }
-    const idx = (await readIndex());
-    if (idx) {
-      idx.items = { ...(idx.items || {}), [id]: updatedAt };
-      await writeIndex(idx.items, idx.accountSub);
-    }
+
+    await writeIndex(items, idx.accountSub, deleted);
   }
 
   async function downloadRecord(id, remoteUpdatedAt) {
     const record = await readJSON(itemFile(id));
     if (!record) return null;
+    // old-style tombstone file: the deletion itself is valid, but the file is
+    // clutter — drop it, the index keeps the entry from now on
+    if (record.deleted) {
+      try { await deleteFileByName(itemFile(id)); } catch (e) {}
+      return { id: record.id || id, deleted: true, updatedAt: record.updatedAt || remoteUpdatedAt || Date.now() };
+    }
     if (record.imgName) {
       // A single missing image must not abort the whole sync: the record is
       // still valid, only its photo is gone. The UI shows a placeholder.
@@ -278,6 +290,11 @@ export function createDrive({ appId, getToken, store, t = k => k, toast, rootNam
         const record = await downloadRecord(id, ts);
         if (record) downloaded.push(record);
       }
+      // Deletions come from the index, not from files on disk
+      for (const [id, ts] of Object.entries(remote?.deleted || {})) {
+        const mine = localMap.get(id);
+        if (!mine || (ts || 0) > (mine.updatedAt || 0)) downloaded.push({ id, deleted: true, updatedAt: ts });
+      }
 
       const merged = await store.merge(downloaded);
 
@@ -288,10 +305,15 @@ export function createDrive({ appId, getToken, store, t = k => k, toast, rootNam
 
       // Re-read after pushes: image uploads can rewrite a record's imgName.
       const finalIndex = { ...remoteItems };
+      const finalDeleted = { ...(remote?.deleted || {}) };
       for (const item of await store.all()) {
+        if (item.deleted) {
+          finalDeleted[item.id] = Math.max(finalDeleted[item.id] || 0, item.updatedAt || 0);
+          continue;
+        }
         finalIndex[item.id] = Math.max(finalIndex[item.id] || 0, item.updatedAt || 0);
       }
-      await writeIndex(finalIndex, localAccount || remote?.accountSub);
+      await writeIndex(finalIndex, localAccount || remote?.accountSub, finalDeleted);
       await store?.markSynced?.();
       return { pulled: merged.pulled.length, pushed: merged.toPush.length, downloaded: downloaded.length };
     } finally {

@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=69';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=69';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=69';
-import { createDrive } from './drive.js?v=69';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=70';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=70';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=70';
+import { createDrive } from './drive.js?v=70';
 
 const iconNode = svg => {
   const t = document.createElement('template');
