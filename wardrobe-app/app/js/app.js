@@ -3,10 +3,10 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=70';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=70';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=70';
-import { createDrive } from './drive.js?v=70';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=71';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=71';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=71';
+import { createDrive } from './drive.js?v=71';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -218,6 +218,7 @@ function buildFilterBar() {
   const noColor = document.createElement('button');
   noColor.type = 'button';
   noColor.className = 'swatch swatch-none';
+  noColor.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/></svg>';
   noColor.title = T('noColor');
   noColor.setAttribute('aria-label', T('noColor'));
   noColor.setAttribute('aria-pressed', String(filters.colors.includes('none')));
@@ -1157,14 +1158,22 @@ async function startNew(file) {
 
   let cut = false;
   let blob;
-  try { ({ blob, cut } = await removeBg(file)); } finally { showPhotoBusy(false); }
-  if (current !== draft) return;
-  if (!cut) showNotice(T('bgSkipped'));
-  draft.blob = blob;
-  $('pvCut').src = URL.createObjectURL(blob);
+  let s = null;
+  try {
+    showPhotoBusy(true, 'processing');
+    ({ blob, cut } = await removeBg(file));
+    if (current !== draft) return;
+    if (!cut) showNotice(T('bgSkipped'));
+    draft.blob = blob;
+    $('pvCut').src = URL.createObjectURL(blob);
 
-  draft.color = await dominantColor(blob);
-  const s = await suggestCategory(blob, LEAVES);
+    // the photo is ready but the model is still thinking — say so
+    showPhotoBusy(true, 'detecting');
+    draft.color = await dominantColor(blob);
+    s = await suggestCategory(blob, LEAVES);
+  } finally {
+    showPhotoBusy(false);
+  }
   if (current !== draft) return;
   if (s?.id) {
     draft.catId = s.id;
@@ -1178,11 +1187,11 @@ async function startNew(file) {
 }
 
 let busySince = 0;
-function showPhotoBusy(on) {
+function showPhotoBusy(on, key = 'processing') {
   const wrap = document.querySelector('.pv-wrap');
   if (on) {
     busySince = Date.now();
-    $('pvBusyText').textContent = T('processing');
+    $('pvBusyText').textContent = T(key);
     $('pvBusy').hidden = false;
     wrap.classList.add('busy');
     return;

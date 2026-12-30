@@ -2,7 +2,7 @@
 // - navigations: network first, fall back to the cached launcher when offline
 // - static assets: stale-while-revalidate
 // - never caches Drive API calls or non-GET requests
-const VERSION = 'cu-v16';
+const VERSION = 'cu-v17';
 const SHELL = [
   '/apps/',
   '/apps/launcher.css',
@@ -50,6 +50,23 @@ self.addEventListener('fetch', e => {
           return res;
         })
         .catch(() => caches.match(req).then(hit => hit || caches.match('/apps/')))
+    );
+    return;
+  }
+
+  // Shared modules are imported without a version query, so serve them network
+  // first: a cached copy would otherwise run the old sync engine once per load.
+  if (url.pathname.startsWith('/shared/') && !url.pathname.startsWith('/shared/fonts/')) {
+    e.respondWith(
+      fetch(req)
+        .then(res => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(VERSION).then(c => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
     );
     return;
   }

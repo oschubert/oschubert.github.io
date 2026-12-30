@@ -236,7 +236,10 @@ export async function suggestCategory(blob, leaves = []) {
     clf ??= (async () => {
       const { pipeline, env } = await import(TF_LIB);
       env.allowLocalModels = false;
-      return pipeline('zero-shot-image-classification', 'Xenova/clip-vit-base-patch32');
+      // No cross-origin isolation on GitHub Pages, so wasm must stay single
+      // threaded; qt8 keeps the download small on mobile data.
+      if (env?.backends?.onnx?.wasm) env.backends.onnx.wasm.numThreads = 1;
+      return pipeline('zero-shot-image-classification', 'Xenova/clip-vit-base-patch32', { dtype: 'q8' });
     })();
     const model = await clf;
     const url = URL.createObjectURL(blob);

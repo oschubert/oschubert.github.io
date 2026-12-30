@@ -267,6 +267,10 @@ export function createDrive({ appId, getToken, store, t = k => k, toast, rootNam
     try {
       await ensureAppFolder();
       await refreshFileMap();
+      // Drop the cached index: without this a long-lived tab keeps seeing the
+      // Drive state from the first sync of the session and never learns about
+      // changes made elsewhere.
+      indexData = null;
 
       const localAccount = await store?.accountId?.();
       const remote = await readIndex();
@@ -298,24 +302,40 @@ export function createDrive({ appId, getToken, store, t = k => k, toast, rootNam
 
       const merged = await store.merge(downloaded);
 
-      for (const item of merged.toPush) {
+      // Push every local record that is newer than what the index knows — this
+      // includes tombstones, which the merge step alone used to skip when the
+      // remote copy was older (the record was simply not downloaded).
+      const remoteDeleted = remote?.deleted || {};
+      let pushed = 0;
+      for (const item of await store.all()) {
+        const knownTs = item.deleted
+          ? Math.max(remoteItems[item.id] || 0, remoteDeleted[item.id] || 0)
+          : (remoteItems[item.id] || 0);
+        if ((item.updatedAt || 0) <= knownTs) continue;
         if (item.deleted) await remove(item.id, item.updatedAt);
         else await push(item);
+        pushed += 1;
       }
 
-      // Re-read after pushes: image uploads can rewrite a record's imgName.
-      const finalIndex = { ...remoteItems };
-      const finalDeleted = { ...(remote?.deleted || {}) };
+      // Build the final index from the live copy (push/remove already updated
+      // it), never from the snapshot taken at the start of this sync: otherwise
+      // a line of an item deleted here would be written back into index.json.
+      const cur = (await readIndex()) || {};
+      const finalIndex = { ...(cur.items || {}) };
+      const finalDeleted = { ...(cur.deleted || {}) };
       for (const item of await store.all()) {
+        const ts = item.updatedAt || 0;
         if (item.deleted) {
-          finalDeleted[item.id] = Math.max(finalDeleted[item.id] || 0, item.updatedAt || 0);
+          finalDeleted[item.id] = Math.max(finalDeleted[item.id] || 0, ts);
+          if ((finalIndex[item.id] || 0) <= finalDeleted[item.id]) delete finalIndex[item.id];
           continue;
         }
-        finalIndex[item.id] = Math.max(finalIndex[item.id] || 0, item.updatedAt || 0);
+        if (finalDeleted[item.id] && finalDeleted[item.id] >= ts) { delete finalIndex[item.id]; continue; }
+        finalIndex[item.id] = Math.max(finalIndex[item.id] || 0, ts);
       }
       await writeIndex(finalIndex, localAccount || remote?.accountSub, finalDeleted);
       await store?.markSynced?.();
-      return { pulled: merged.pulled.length, pushed: merged.toPush.length, downloaded: downloaded.length };
+      return { pulled: merged.pulled.length, pushed, downloaded: downloaded.length };
     } finally {
       busy = false;
       notify();
