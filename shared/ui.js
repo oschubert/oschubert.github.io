@@ -56,8 +56,9 @@ export function toast(message, { type = 'ok', timeout = 2600 } = {}) {
 
 /* ---------- «Синхронизация…», одна на весь портал ----------
    Долгая работа с Drive должна быть видна: иначе синк выглядит как «ничего не
-   происходит», и человек жмёт кнопку ещё раз. Плашка живёт вне приложения,
-   приложения только говорят busy/не busy (onChange у /shared/drive.js). */
+   происходит», и человек жмёт кнопку ещё раз. Вид один на все приложения —
+   затемнение с блюром на весь экран и плашка по центру, как было в гардеробе.
+   Приложения только говорят busy/не busy (onChange у /shared/drive.js). */
 
 let syncEl = null;
 
@@ -73,7 +74,10 @@ export function createSyncNotice({ label = 'Syncing…', delay = 250 } = {}) {
     el.className = 'p-sync';
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
-    el.innerHTML = '<span class="p-sync__spin" aria-hidden="true"></span><span class="p-sync__text"></span>';
+    el.innerHTML = '<span class="p-sync__pill">'
+      + '<span class="p-sync__spin" aria-hidden="true"></span>'
+      + '<span class="p-sync__text"></span>'
+      + '</span>';
     el.querySelector('.p-sync__text').textContent = text;
     el.hidden = true;
     document.body.append(el);
@@ -85,11 +89,15 @@ export function createSyncNotice({ label = 'Syncing…', delay = 250 } = {}) {
     if (wanted) return;
     wanted = true;
     clearTimeout(timer);
-    // короткая задержка: мгновенная отправка одной записи не должна мигать
+    // короткая задержка: отправка одной записи не должна мигать оверлеем
     timer = setTimeout(() => {
       if (!wanted) return;
       const el = build();
-      if (el) el.hidden = false;
+      if (el) {
+        el.hidden = false;
+        // пока идёт обмен с Drive, приложение честно «занято»
+        document.body.setAttribute('aria-busy', 'true');
+      }
     }, delay);
   }
 
@@ -97,6 +105,7 @@ export function createSyncNotice({ label = 'Syncing…', delay = 250 } = {}) {
     wanted = false;
     clearTimeout(timer);
     if (syncEl) syncEl.hidden = true;
+    document.body?.removeAttribute('aria-busy');
   }
 
   return {

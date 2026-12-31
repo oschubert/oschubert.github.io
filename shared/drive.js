@@ -60,8 +60,11 @@ export function createDrive({
     return run;
   }
 
+  /* busy — это полная синхронизация, и только она: приложения показывают на неё
+     оверлей на весь экран. Отправка одной записи (сердечко, отметка «надевала»)
+     идёт в очереди молча, иначе экран мигал бы на каждое нажатие. */
   const notify = (error = null) => {
-    try { onChange?.({ busy: active > 0, error }); } catch (e) { console.warn(e); }
+    try { onChange?.({ busy: syncing, writing: active > 0, error }); } catch (e) { console.warn(e); }
   };
 
   /* Повтор после обрыва. Запись уже лежит локально и новее индекса, поэтому
@@ -241,7 +244,6 @@ export function createDrive({
      всё равно должно её показать. */
   async function track(task) {
     active += 1;
-    if (active === 1) notify();
     try {
       return await task();
     } catch (e) {
@@ -249,7 +251,6 @@ export function createDrive({
       throw e;
     } finally {
       active -= 1;
-      if (!active) notify();
     }
   }
 
@@ -439,7 +440,8 @@ export function createDrive({
     writeJSON,
     async status() {
       return {
-        busy: active > 0,
+        busy: syncing,
+        writing: active > 0,
         hasToken: !!getToken?.(),
         folderId: appFolderId,
         files: fileMap ? fileMap.size : null,
