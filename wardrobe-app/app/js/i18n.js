@@ -142,7 +142,6 @@ const dict = {
     pickEmpty: 'Ничего не найдено',
     pickNone: 'В гардеробе пока нет вещей',
     pickDone: 'Готово',
-    inOutfit: 'В образе',
     inOutfitCount: ({ n }) =>`В образе: ${n}`,
 
     // google drive
@@ -304,7 +303,6 @@ const dict = {
     pickEmpty: 'Nothing found',
     pickNone: 'Add items to your wardrobe first',
     pickDone: 'Done',
-    inOutfit: 'In outfit',
     inOutfitCount: ({ n }) =>`In outfit: ${n}`,
 
     // google drive
@@ -466,7 +464,6 @@ const dict = {
     pickEmpty: 'Nichts gefunden',
     pickNone: 'Zuerst Teile zum Schrank hinzufügen',
     pickDone: 'Fertig',
-    inOutfit: 'Im Outfit',
     inOutfitCount: ({ n }) =>`Im Outfit: ${n}`,
 
     // google drive

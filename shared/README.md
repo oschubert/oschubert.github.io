@@ -88,7 +88,8 @@ if (auth.account()) auth.trySilentSignIn().then(ok => ok && drive.sync());
 | --- | --- |
 | `createStore({ appId }).init()` | БД `portal-<appId>`, сторы `items` и `meta` |
 | `all()` / `live()` / `get(id)` | чтение (включая надгробия / без них) |
-| `put(item)` | сохранить; `updatedAt` ставится сам, `id` генерируется сам |
+| `put(item)` | записать ровно то, что дали; `updatedAt` ставится только если его нет (синк, импорт) |
+| `save(item)` | **правка существующей записи из интерфейса**: `updatedAt` сдвигается монотонно вперёд |
 | `del(id)` | мягкое удаление: `{ id, deleted: true, updatedAt }` |
 | `merge(remoteItems)` | слияние LWW → `{ pulled, toPush }` |
 | `exportJSON()` / `importJSON(obj)` | «скачать мои данные» и восстановление |

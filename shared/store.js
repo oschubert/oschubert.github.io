@@ -68,6 +68,21 @@ export function createStore({ appId, dbName, version = SCHEMA_VERSION } = {}) {
     return record;
   }
 
+  /* Правка уже существующей записи — то, что делает человек: отметил
+     «надевала», снял сердечко, сменил категорию.
+     put() пишет ровно то, что дали (это нужно синхронизации и импорту, где
+     updatedAt приходит извне). Но приложение отдаёт ту же самую запись, что
+     прочитало, — с прежним updatedAt. Если его не сдвинуть, вторая машина
+     считает правку старой и не забирает её: «на телефоне отметила, на ноуте
+     не появилось». Поэтому действия человека идут через save().
+     Часы двигаются монотонно: даже если системное время ушло назад, запись
+     остаётся новее своей предыдущей версии. */
+  async function save(item) {
+    const existing = item?.id ? await get(item.id) : null;
+    const prev = Math.max(existing?.updatedAt || 0, item?.updatedAt || 0);
+    return put({ ...item, updatedAt: Math.max(Date.now(), prev + 1) });
+  }
+
   async function del(id) {
     const existing = await get(id);
     const tomb = { ...(existing || { id }), deleted: true, updatedAt: Date.now() };
@@ -152,6 +167,7 @@ export function createStore({ appId, dbName, version = SCHEMA_VERSION } = {}) {
     live,
     get,
     put,
+    save,
     del,
     merge,
     clear,

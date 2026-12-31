@@ -351,6 +351,26 @@ async function main() {
   await phone.drive.sync();
   check('удалённый образ не возвращается', !(await phone.store.live()).some(x => x.id === 'outfit-o1'));
 
+  // 11. отметка на уже существующей вещи: часы записи обязаны двигаться,
+  //     иначе вторая машина считает правку старой и не забирает её
+  await phone.store.put({ id: 'r7', text: 'пижама', worn: false, updatedAt: at(12000) });
+  await phone.drive.sync();
+  await laptop.drive.sync();
+  const before = (await phone.store.live()).find(x => x.id === 'r7');
+  const edited = await phone.store.save({ ...before, worn: true });     // как кнопка «надевала»
+  check('save() сдвигает updatedAt существующей записи',
+    edited.updatedAt > before.updatedAt, `${before.updatedAt} → ${edited.updatedAt}`);
+  await phone.drive.push(edited);
+  await laptop.drive.sync();
+  const afterMark = (await laptop.store.live()).find(x => x.id === 'r7');
+  check('отметка на существующей вещи доезжает до второй машины',
+    afterMark?.worn === true, JSON.stringify(afterMark));
+
+  // 12. put() часы не двигает — это запись «как есть» для синка и импорта
+  const same = await laptop.store.put({ ...before });
+  check('put() не двигает часы записи', same.updatedAt === before.updatedAt,
+    `${before.updatedAt} → ${same.updatedAt}`);
+
   // индекс не растёт дублями
   const indexFiles = [...files.values()].filter(f => f.name === 'index.json');
   check('index.json один на папку', indexFiles.length === 1, `файлов: ${indexFiles.length}`);

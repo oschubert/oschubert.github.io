@@ -58,6 +58,16 @@ export function createDrive({ appId, t, toast, db, getStore, onChange, onSignedI
     if (await guardAccount(res.account)) await onSignedIn?.();
   }
 
+  /* Тихий возврат в Google на старте: браузер помнит согласие, окно не
+     открывается. Без него вкладка на ноутбуке остаётся без токена и просто не
+     узнаёт, что телефон уже что-то изменил. */
+  async function resume() {
+    if (auth.getToken()) return true;
+    const ok = await auth.trySilentSignIn().catch(() => false);
+    if (ok) onChange?.({ busy: false });
+    return ok;
+  }
+
   function signOut() {
     auth.signOut();
     onChange?.();
@@ -196,6 +206,7 @@ export function createDrive({ appId, t, toast, db, getStore, onChange, onSignedI
   return {
     signIn,
     signOut,
+    resume,
     signedIn: () => auth.state().signedIn,
     pushItem,
     deleteItem,

@@ -40,6 +40,7 @@ const TOMBSTONE_TTL = 90 * 24 * 60 * 60 * 1000;   // 90 дней
 
 export function createDrive({
   appId, getToken, store, t = k => k, toast, rootName = DEFAULT_ROOT, onChange,
+  onSynced, autoPull = true, pullInterval = 60_000,
   tombstoneTtl = TOMBSTONE_TTL,
 } = {}) {
   if (!appId) throw new Error('createDrive: appId is required');
@@ -81,11 +82,37 @@ export function createDrive({
     }, delay);
   }
 
+  /* Ноутбук не должен жить вчерашней картинкой: телефон уже отметил вещь, а
+     вкладка на ноутбуке об этом не знает. При возврате на вкладку (или в сеть)
+     тихо подтягиваем изменения — без тостов и не чаще раза в минуту. */
+  let lastPull = 0;
+  function pullSoon(delay = 600) {
+    if (!autoPull || !getToken?.() || syncing) return;
+    if (Date.now() - lastPull < pullInterval) return;
+    setTimeout(() => {
+      if (!getToken?.() || syncing) return;
+      lastPull = Date.now();
+      sync().catch(() => {});
+    }, delay);
+  }
+
   if (typeof window !== 'undefined' && window.addEventListener) {
     const retryNow = () => { if (dirty) syncSoon(400); };
     window.addEventListener('online', retryNow);
+    // Вкладка может стоять открытой часами: раз в три минуты тихо проверяем,
+    // не изменилось ли что-то на другой машине.
+    if (typeof setInterval === 'function') {
+      const poll = setInterval(() => {
+        if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+        pullSoon(0);
+      }, 180_000);
+      poll?.unref?.();
+    }
+    window.addEventListener('focus', () => pullSoon());
     document.addEventListener?.('visibilitychange', () => {
-      if (document.visibilityState === 'visible') retryNow();
+      if (document.visibilityState !== 'visible') return;
+      retryNow();
+      pullSoon();
     });
   }
 
@@ -424,7 +451,11 @@ export function createDrive({
       await writeIndex(finalIndex, localAccount || remote?.accountSub, finalDeleted);
       await store?.markSynced?.();
       dirty = false;
-      return { pulled: merged.pulled.length, pushed, downloaded: downloaded.length };
+      const result = { pulled: merged.pulled.length, pushed, downloaded: downloaded.length };
+      if (result.pulled || result.pushed) {
+        try { onSynced?.(result); } catch (e) { console.warn(e); }
+      }
+      return result;
     } finally {
       syncing = false;
       active -= 1;

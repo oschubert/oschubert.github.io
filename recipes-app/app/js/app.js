@@ -100,7 +100,7 @@ function syncFailed(err) {
 function saveRecord(record) {
   if (!store) return Promise.resolve(null);      // no IndexedDB: работать можно, помнить — нет
   return queue(async () => {
-    const saved = await store.put(record);
+    const saved = await store.save(record);   // правка существующей записи двигает updatedAt
     if (auth?.getToken()) await drive.push(saved).catch(syncFailed);
     return saved;
   });
@@ -842,6 +842,19 @@ function signOut() {
 document.addEventListener('portal:signin', () => { void startSync(); });
 document.addEventListener('portal:signout', signOut);
 
+/* Тихий возврат в Google на старте: браузер помнит согласие, окно не
+   открывается. Без него вкладка на ноутбуке остаётся без токена и просто не
+   узнаёт, что телефон уже что-то изменил. */
+async function quietResume() {
+  try {
+    if (!auth?.getToken() && !(await auth?.trySilentSignIn?.())) return;
+    paintAuth();
+    await drive.sync();
+  } catch (err) {
+    console.warn('[recipes] quiet resume skipped', err);
+  }
+}
+
 /* ---------- «сохраните свои данные» ---------- */
 
 const syncStamp = ts => new Intl.DateTimeFormat(LANG, {
@@ -882,13 +895,17 @@ async function boot() {
     store = await createStore({ appId: APP.id }).init();
     auth = createAuth({ onChange: paintAuth, t });
     drive = createDrive({
-    appId: APP.id, getToken: auth.getToken, store, t, toast,
-    onChange: status => syncNotice.set(!!status?.busy),
-  });
+      appId: APP.id, getToken: auth.getToken, store, t, toast,
+      onChange: status => syncNotice.set(!!status?.busy),
+      // другая машина что-то изменила — перечитываем и перерисовываем
+      onSynced: async () => { await hydrate(); CATALOG = null; render(true); },
+    });
     await hydrate();
   } catch (err) {
     console.error('[recipes] storage is not available', err);
   }
+
+  void quietResume();
 
   try {
     MENU = await loadMenu();

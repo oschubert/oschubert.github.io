@@ -106,7 +106,7 @@ async function syncQuietly(task) {
 
 async function add(text) {
   const record = newRecord(text);
-  await store.put(record);
+  await store.save(record);      // новая запись или правка — часы двигаются
   items = [record, ...items];
   render();
   // каждое изменение состояния подтверждаем словами: молчаливая кнопка

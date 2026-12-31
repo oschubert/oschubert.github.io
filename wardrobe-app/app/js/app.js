@@ -6,12 +6,12 @@
 // Identity of the app: the folder name, the Drive folder and the launcher tile.
 const APP = { id: 'wardrobe-app', title: 'Wardrobe', accent: '#111111' };
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=85';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=85';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=85';
-import { createDrive } from './drive.js?v=85';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=86';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=86';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=86';
+import { createDrive } from './drive.js?v=86';
 import { toast as portalToast, confirmDialog, welcomeDialog, createSyncNotice } from '/shared/ui.js';
-import { openWardrobeDB } from './db.js?v=85';
+import { openWardrobeDB } from './db.js?v=86';
 import { syncSummary } from '/shared/errors.js';
 
 const iconNode = svg => {
@@ -87,8 +87,10 @@ const DB = (() => {
     store: () => opening,
     all: async () => (await ready()).all(),
     putLocal: async item => (await ready()).put(item),
+    // save(), не put(): правка существующей вещи обязана сдвинуть updatedAt,
+    // иначе вторая машина считает её старой и не забирает
     put: async item => {
-      const saved = await (await ready()).put(item);
+      const saved = await (await ready()).save(item);
       pushToDrive(saved);
       return saved;
     },
@@ -423,17 +425,6 @@ function render() {
     lookBtn.title = T(inBoard ? 'removeFromOutfit' : 'addToOutfitBtn');
     lookBtn.innerHTML = HANGER_SVG;
     lookBtn.onclick = e => { e.stopPropagation(); toggleOutfitItem(it); };
-
-    // «Эта вещь уже в образе» — видно на самой карточке, а не только по кнопке:
-    // иначе после нажатия непонятно, что вещь попала в образ.
-    if (inBoard) {
-      const mark = document.createElement('span');
-      mark.className = 'card-in';
-      mark.title = T('inOutfit');
-      mark.setAttribute('aria-label', T('inOutfit'));
-      mark.innerHTML = HANGER_SVG;
-      pic.append(mark);
-    }
 
     const info = document.createElement('div');
     info.className = 'info';
@@ -1290,16 +1281,22 @@ async function pushToDrive(item) {
   if (i >= 0) items[i] = { ...items[i], imgName };
 }
 
+// Перечитываем всё из хранилища: и после кнопки, и после тихого подтягивания
+// изменений с другой машины (см. onSynced ниже).
+async function reloadFromStore() {
+  items = (await DB.all()).filter(isItem).map(asItem);
+  for (const it of items) dropUrl(it.id);
+  savedOutfits = await drive.loadOutfits().catch(() => savedOutfits);
+  buildFilters();
+  renderOutfit();
+  render();
+}
+
 async function syncFromDrive() {
   syncNotice.set(true);
   try {
     const res = await drive.pull();
-    items = (await DB.all()).filter(isItem).map(asItem);
-    // the adapter already merged remote + local by version and dropped tombstones
-    savedOutfits = await drive.loadOutfits();
-    buildFilters();
-    renderOutfit();
-    render();
+    await reloadFromStore();
     return res;
   } finally {
     syncNotice.set(false);
@@ -1313,6 +1310,7 @@ const drive = createDrive({
   db: DB,
   getStore: () => DB.ready(),
   onChange: status => { syncDriveButton(); syncNotice.set(!!status?.busy); },
+  onSynced: () => reloadFromStore(),
   onSignedIn: async () => {
     toast(T('driveInDone'), 'ok');
     try {
@@ -1615,5 +1613,17 @@ DB.all()
     buildFilters();
     renderOutfit();
     render();
+    void quietResume();
   })
   .catch(err => { console.error(err); toast(T('dbError')); });
+
+/* Возврат в Google без окна и тихое подтягивание изменений: ноутбук должен
+   показывать то, что уже сделано на телефоне, не дожидаясь нажатия кнопки. */
+async function quietResume() {
+  try {
+    if (!(await drive.resume())) return;
+    await drive.pull();
+  } catch (err) {
+    console.warn('[wardrobe] quiet resume skipped', err);
+  }
+}
