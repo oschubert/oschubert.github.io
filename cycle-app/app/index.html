@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cycle · Creative Universe</title>
+<meta name="description" content="Cycle calendar: mark your period, symptoms, notes and see the predicted period, ovulation and fertile window. Predictions only, not contraception.">
+<meta name="theme-color" content="#f4f4f2">
+<!-- Фавикон приложения — тот же глиф-лотос, что на иконке. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 84' fill='%2523111111'%3E%3Cpath d='M50,49.97C58.18,35.3,58.15,14.7,50,0.07C41.85,14.7,41.82,35.3,50,49.97Z'/%3E%3Cpath d='M49.9,66.34C46.57,46.07,35.03,26.84,16.79,16.72C19.13,37.44,32.46,55.49,49.9,66.34Z'/%3E%3Cpath d='M49.9,66.34C46.57,46.07,35.03,26.84,16.79,16.72C19.13,37.44,32.46,55.49,49.9,66.34Z' transform="translate(100 0) scale(-1 1)"/%3E%3Cpath d='M0.7,66.6Q50,50,99.3,66.6Q50,100,0.7,66.6Z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="/shared/theme.css">
+<link rel="stylesheet" href="/shared/brand.css">
+<link rel="stylesheet" href="css/styles.css?v=5">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="/shared/shell.js" defer></script>
+</head>
+<body>
+<a class="p-skip" href="#app" data-i18n="skip">Skip to content</a>
+
+<div class="cy-bar">
+  <div class="cy-bar__in">
+    <div class="seg" role="group" data-i18n-aria="viewAria">
+      <button type="button" data-view="month" aria-pressed="true" data-i18n="month">Month</button>
+      <button type="button" data-view="year" aria-pressed="false" data-i18n="year">Year</button>
+    </div>
+    <div class="cy-tools">
+      <button type="button" class="cy-tool" id="btnToday" data-i18n="today">Today</button>
+      <button type="button" class="cy-tool cy-tool--icon" id="btnSettings" data-i18n-aria="settings" data-i18n-title="settings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.6-1H2.8a2 2 0 1 1 0-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V2.8a2 2 0 1 1 4 0V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1h.2a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<main id="main">
+  <div class="wrap" id="app">
+    <div class="cy-top">
+      <section class="cy-card cy-ring-card" id="cycRing" aria-live="polite"></section>
+      <div class="cy-kpis" id="kpis" aria-live="polite"></div>
+    </div>
+
+    <section class="cy-card cy-tip">
+      <h2 id="tipTitle"></h2>
+      <p id="tipText"></p>
+    </section>
+
+    <section class="cy-card">
+      <div class="cy-nav">
+        <button type="button" class="cy-nav__btn" id="btnPrev" aria-label="Previous" data-i18n-aria="prev">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <h2 id="title"></h2>
+        <button type="button" class="cy-nav__btn" id="btnNext" aria-label="Next" data-i18n-aria="next">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div id="cal"></div>
+      <div class="cy-legend" id="legend"></div>
+      <p class="cy-note" id="calNote"></p>
+    </section>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="site-foot-in">
+    <div>© <span id="year"></span> Olga Schubert</div>
+    <nav aria-label="Legal" data-i18n-attr="aria-label:footer_legal">
+      <a href="/impressum.html" data-i18n="nav_impressum">Impressum</a>
+      <a href="/datenschutz.html" data-i18n="nav_datenschutz">Datenschutz</a>
+    </nav>
+  </div>
+</footer>
+
+<dialog id="dayDlg" class="p-dialog cy-dlg" aria-labelledby="dayTitle">
+  <div class="cy-dlg__head">
+    <h2 id="dayTitle"></h2>
+    <button type="button" class="cy-dlg__x" id="btnDCancel" aria-label="Close" data-i18n-aria="close">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <p class="cy-dlg__tip" id="dayTip" hidden></p>
+  <label class="cy-check"><input type="checkbox" id="dPeriod"><span data-i18n="x_dPeriod">Period</span></label>
+  <label class="cy-check"><input type="checkbox" id="dPreg"><span data-i18n="x_dPreg">Pregnant</span></label>
+  <h3 class="cy-sub" data-i18n="x_tagsTitle">Marks</h3>
+  <div class="cy-chips" id="dChips"></div>
+  <h3 class="cy-sub" data-i18n="x_noteTitle">Note</h3>
+  <textarea id="dNote" rows="3" maxlength="500" data-i18n-ph="x_notePh"></textarea>
+  <div class="cy-dlg__btns">
+    <button type="button" class="p-btn p-btn--primary" id="btnDSave" data-i18n="x_save">Save</button>
+  </div>
+</dialog>
+
+<dialog id="setDlg" class="p-dialog cy-dlg" aria-labelledby="setTitle">
+  <div class="cy-dlg__head">
+    <h2 id="setTitle" data-i18n="settings">Settings</h2>
+    <button type="button" class="cy-dlg__x" id="btnSetClose" aria-label="Close" data-i18n-aria="close">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="cy-row">
+    <label><span data-i18n="cycleLbl">Cycle length</span>
+      <input type="number" id="cycleLength" min="15" max="60" inputmode="numeric"></label>
+    <label><span data-i18n="periodLbl">Period length</span>
+      <input type="number" id="periodLength" min="1" max="15" inputmode="numeric"></label>
+  </div>
+  <p class="cy-note" id="setNote1"></p>
+  <div class="cy-dlg__btns cy-dlg__btns--split">
+    <button type="button" class="p-btn p-btn--danger" id="btnClear" data-i18n="clear">Clear all marks</button>
+    <button type="button" class="p-btn p-btn--primary" id="btnSetSave" data-i18n="x_save">Save</button>
+  </div>
+  <p class="cy-note" id="setNote2"></p>
+</dialog>
+
+<noscript><p class="wrap">This app needs JavaScript to show the calendar.</p></noscript>
+<script type="module" src="js/app.js?v=4"></script>
+</body>
+</html>

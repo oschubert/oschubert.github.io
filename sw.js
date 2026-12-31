@@ -2,7 +2,7 @@
 // - navigations: network first, fall back to the cached launcher when offline
 // - static assets: stale-while-revalidate
 // - never caches Drive API calls or non-GET requests
-const VERSION = 'cu-v40';
+const VERSION = 'cu-v51';
 const SHELL = [
   '/apps/',
   '/apps/launcher.css',
@@ -24,6 +24,13 @@ const SHELL = [
   '/recipes-app/',
   '/recipes-app/app/',
   '/recipes-app/manifest.webmanifest',
+  '/cycle-app/',
+  '/cycle-app/app/',
+  '/cycle-app/manifest.webmanifest',
+  /* иконки, которые лаунчер показывает на телефоне */
+  '/wardrobe-app/icons/icon-192.png',
+  '/recipes-app/icons/icon-192.png',
+  '/cycle-app/icons/icon-192.png',
 ];
 
 self.addEventListener('install', e => {

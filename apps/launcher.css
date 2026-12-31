@@ -9,12 +9,14 @@
 }
 
 :root{
-  --bg:#141320;
-  --panel:#191826;
-  --panel-2:#201e2c;
-  --line:#2b2937;
-  --text:#f4f2ec;
-  --muted:#a5a2b3;
+  /* Тот же уголь, что у плитки иконок приложений (#0e0e0e):
+     иконка на карточке не отделяется от фона рамкой. */
+  --bg:#0e0e0e;
+  --panel:#0e0e0e;
+  --panel-2:#171717;
+  --line:#262626;
+  --text:#f2f2f2;
+  --muted:#a5a5a5;
   --yellow:#f2d46b;
   --coral:#f7879b;
   --font:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
@@ -31,7 +33,7 @@ a{color:inherit;text-decoration:none}
 :focus-visible{outline:2px solid var(--yellow);outline-offset:3px;border-radius:6px}
 
 .skip{position:absolute;left:-9999px}
-.skip:focus{left:12px;top:12px;background:var(--yellow);color:#141320;padding:9px 14px;border-radius:8px;z-index:10}
+.skip:focus{left:12px;top:12px;background:var(--yellow);color:#0e0e0e;padding:9px 14px;border-radius:8px;z-index:10}
 
 .wrap{max-width:1120px;margin:0 auto;padding:0 clamp(1.25rem,4vw,2.5rem)}
 
@@ -79,7 +81,7 @@ main{flex:1 0 auto}
   padding:22px 20px 20px;background:var(--panel);
   transition:background .16s ease;
 }
-a.app:hover{background:#211f2e}
+a.app:hover{background:#161616}
 a.app:hover .go{color:var(--yellow)}
 
 .k{
@@ -89,7 +91,7 @@ a.app:hover .go{color:var(--yellow)}
 .t{font-size:1.1rem;font-weight:750;letter-spacing:-.01em;margin:2px 0 0}
 .desc{font-size:.855rem;color:var(--muted);margin:0}
 .go{
-  margin-top:14px;font-size:.83rem;font-weight:700;color:#b9b4c4;
+  margin-top:14px;font-size:.83rem;font-weight:700;color:#b5b5b5;
   transition:color .16s;
 }
 
@@ -124,12 +126,16 @@ a.app:hover .go{color:var(--yellow)}
     height:100%;padding:16px 14px 14px;
     background:var(--panel);border:1px solid var(--line);border-radius:14px;
   }
+  /* Иконка карточки — файл приложения: та же плитка, что на витрине,
+     поэтому своей рамки и фона не рисуем, иначе получается двойная. */
   .app .ico{
     display:flex;align-items:center;justify-content:center;
-    width:44px;height:44px;border-radius:12px;
+    width:44px;height:44px;border-radius:10px;
     background:var(--panel-2);border:1px solid var(--line);color:var(--muted);
+    font-size:.85rem;font-weight:600;line-height:1;
   }
-  .app .ico svg{width:22px;height:22px}
+  .app .ico--img{background:none;border:0;overflow:hidden}
+  .app .ico img{width:44px;height:44px;display:block}
   .app .k,.app .desc,.app .go{display:none}
   .app .t{font-size:.95rem;line-height:1.15;margin:0}
   .app.is-soon{opacity:.45}

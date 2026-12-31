@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cycle · Creative Universe</title>
+<meta name="description" content="A quiet cycle calendar: mark your period, symptoms and notes on your device, and see the predicted period, ovulation and fertile window.">
+<meta name="theme-color" content="#f4f4f2">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/shared/brand.css">
+<link rel="stylesheet" href="/shared/project.css">
+</head>
+<body>
+
+<header class="brand-bar">
+  <div class="brand-wrap brand-bar-in">
+    <a class="brand-back" href="/">← <span data-i18n="back_home">Creative Universe</span></a>
+    <div class="brand-lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="de" aria-pressed="false">DE</button>
+      <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero brand-wrap">
+    <div class="hero-text">
+      <span class="brand-kicker" data-i18n="kicker">App</span>
+      <h1>Cycle</h1>
+      <p class="lede" data-i18n="lede">A quiet calendar for your cycle: mark the days, add how you feel, and see what the next weeks probably look like.</p>
+
+      <div class="cta">
+        <a class="brand-btn brand-btn--dark" href="app/" data-i18n="open">Open the app →</a>
+        <a class="brand-btn brand-btn--ghost" href="/#universe" data-i18n="all">All apps</a>
+      </div>
+
+      <dl class="meta">
+        <div><dt data-i18n="m_status">Status</dt><dd data-i18n="m_status_v">Live</dd></div>
+        <div><dt data-i18n="m_platform">Platform</dt><dd data-i18n="m_platform_v">Web, installable</dd></div>
+        <div><dt data-i18n="m_data">Your data</dt><dd data-i18n="m_data_v">Your device + your Google Drive</dd></div>
+        <div><dt data-i18n="m_lang">Languages</dt><dd>EN · DE · RU</dd></div>
+      </dl>
+    </div>
+
+    <figure class="hero-art" aria-hidden="true">
+      <img src="icons/icon-512.png" alt="" width="512" height="512" loading="eager">
+    </figure>
+  </section>
+
+  <section class="features brand-wrap">
+    <h2 data-i18n="feat_h">What it does</h2>
+    <ol class="feat">
+      <li>
+        <span class="num">01</span>
+        <div>
+          <h3 data-i18n="f1_h">A calendar you fill in</h3>
+          <p data-i18n="f1_p">Tap a day to mark your period. Consecutive days become one period, so the app knows where a cycle starts and ends.</p>
+        </div>
+      </li>
+      <li>
+        <span class="num">02</span>
+        <div>
+          <h3 data-i18n="f2_h">Predictions that follow your own rhythm</h3>
+          <p data-i18n="f2_p">The average cycle is calculated from your last six cycles, not from a textbook number. Ovulation and the fertile window are derived from it.</p>
+        </div>
+      </li>
+      <li>
+        <span class="num">03</span>
+        <div>
+          <h3 data-i18n="f3_h">Symptoms, notes and days you can read</h3>
+          <p data-i18n="f3_p">Cramps, headache, fatigue, mood, back pain — plus a free note for anything that does not fit a tag. A dot on the day shows there is something to reread.</p>
+        </div>
+      </li>
+      <li>
+        <span class="num">04</span>
+        <div>
+          <h3 data-i18n="f4_h">Pregnancy, if you mark it</h3>
+          <p data-i18n="f4_p">Mark the day and the app stops predicting periods and ovulation instead of pretending it still knows the cycle.</p>
+        </div>
+      </li>
+      <li>
+        <span class="num">05</span>
+        <div>
+          <h3 data-i18n="f5_h">A tip, not a diagnosis</h3>
+          <p data-i18n="f5_p">One short line for today: what may be happening and why it can feel different. Predictions are approximate and never medical advice.</p>
+        </div>
+      </li>
+      <li>
+        <span class="num">06</span>
+        <div>
+          <h3 data-i18n="f6_h">Yours, on your device</h3>
+          <p data-i18n="f6_p">Everything is stored on your device first. Sign in to Google when you want the same calendar on the phone and the laptop.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="shots brand-wrap">
+    <h2 data-i18n="shots_h">Screens</h2>
+    <p class="hint" data-i18n="shots_hint">Short GIFs of the real app — coming soon.</p>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="how brand-wrap">
+    <h2 data-i18n="how_h">How it works</h2>
+    <ol class="steps">
+      <li><h3 data-i18n="s1_h">Mark the first day</h3><p data-i18n="s1_p">One tap on the calendar. From the second cycle on, the app has enough to calculate an average.</p></li>
+      <li><h3 data-i18n="s2_h">Add how the day felt</h3><p data-i18n="s2_p">Tags and a note stay on that day, so a pattern becomes visible after a few months instead of being remembered.</p></li>
+      <li><h3 data-i18n="s3_h">Take it to the other device</h3><p data-i18n="s3_p">Sign in to Google and the calendar goes to your own Drive: same days on the phone and on the laptop.</p></li>
+    </ol>
+  </section>
+
+  <section class="final brand-wrap">
+    <div class="final-card">
+      <div>
+        <h2 data-i18n="final_h">Try it</h2>
+        <p data-i18n="final_p">It runs in the browser and can be installed as an app on your phone.</p>
+      </div>
+      <a class="brand-btn brand-btn--dark" href="app/" data-i18n="open2">Open Cycle →</a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="brand-wrap site-foot-in">
+    <div>© <span id="year"></span> Olga Schubert</div>
+    <nav aria-label="Legal" data-i18n-attr="aria-label:footer_legal">
+      <a href="/impressum.html" data-i18n="nav_impressum">Impressum</a>
+      <a href="/datenschutz.html" data-i18n="nav_datenschutz">Datenschutz</a>
+    </nav>
+  </div>
+</footer>
+
+<script type="module" src="js/project-data.js"></script>
+</body>
+</html>

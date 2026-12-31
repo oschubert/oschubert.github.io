@@ -24,6 +24,8 @@ creative-universe/
 ├── tools/                  make-icons.py
 ├── docs/                   STYLEGUIDE.md, DECISIONS.md, PROJECT-INSTRUCTIONS.md, KONTEXT.md
 ├── wardrobe-app/           проект: витрина + app/ (приложение на shared/)
+├── recipes-app/            то же: витрина + app/
+├── cycle-app/              то же: витрина + app/
 └── .nojekyll
 ```
 
@@ -40,7 +42,13 @@ creative-universe/
 node tools/audit.mjs            # контракт: файлы, языки, shared, темы, ссылки
 node --import ./tools/register-loader.mjs tools/smoke.mjs   # старт в заглушке браузера
 node tools/sync-test.mjs        # два устройства: слияние, надгробия, чужой аккаунт
+node --import ./tools/register-loader.mjs tools/cycle-test.mjs         # математика цикла
+node --import ./tools/register-loader.mjs tools/cycle-render-test.mjs  # метки дня = образцы легенды
 ```
+
+Метки состояний в календаре и образцы в легенде берут одни и те же классы `.mk-*`
+(сплошное пятно, пунктир, кольцо, мягкая заливка, серая заливка с чертой) — поэтому
+легенда не может «разойтись» с календарём, а тест это сторожит.
 
 Аудит возвращает код 1 при нарушении — это то, что стоит гонять перед каждой заливкой.
 

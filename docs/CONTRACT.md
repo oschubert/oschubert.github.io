@@ -8,6 +8,8 @@ node tools/audit.mjs               # все приложения
 node tools/audit.mjs recipes-app   # одно
 node --import ./tools/register-loader.mjs tools/smoke.mjs   # старт в заглушке браузера
 node tools/sync-test.mjs        # два устройства, слияние, надгробия, чужой аккаунт
+node --import ./tools/register-loader.mjs tools/cycle-test.mjs         # математика цикла
+node --import ./tools/register-loader.mjs tools/cycle-render-test.mjs  # метки дня = легенда
 ```
 
 Аудит завершается кодом 1, если нарушено хоть одно правило. Предупреждения не ломают

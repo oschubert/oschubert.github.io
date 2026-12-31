@@ -180,7 +180,7 @@ function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
   const dark = document.documentElement.dataset.theme === 'dark';
-  meta.content = dark ? '#0e0d16' : '#f4f4f2';
+  meta.content = dark ? '#0d0d0d' : '#f4f4f2';
 }
 
 function tab(label, active, onClick, cls = 'tab') {

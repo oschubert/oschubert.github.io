@@ -6,7 +6,6 @@
       "id": "wardrobe-app",
       "path": "/wardrobe-app/app/",
       "status": "live",
-      "icon": "hanger",
       "accent": "#111111",
       "kind": {
         "en": "App",
@@ -35,7 +34,6 @@
       "path": "/recipes-app/app/",
       "status": "live",
       "project": "/recipes-app/",
-      "icon": "chef",
       "accent": "#b5532d",
       "kind": {
         "en": "App",
@@ -60,10 +58,10 @@
     },
     {
       "id": "cycle-app",
-      "path": "/cycle-app/",
-      "status": "soon",
-      "icon": "moon",
-      "accent": "#b0396b",
+      "path": "/cycle-app/app/",
+      "status": "live",
+      "project": "/cycle-app/",
+      "accent": "#b0335e",
       "kind": {
         "en": "App",
         "de": "App",
@@ -75,9 +73,9 @@
         "ru": "Цикл"
       },
       "desc": {
-        "en": "Calendar, phases and notes",
-        "de": "Kalender, Phasen und Notizen",
-        "ru": "Календарь, фазы и заметки"
+        "en": "A quiet calendar for your cycle",
+        "de": "Ein ruhiger Zykluskalender",
+        "ru": "Спокойный календарь цикла"
       },
       "cta": {
         "en": "Open",
@@ -89,7 +87,6 @@
       "id": "selfcare-app",
       "path": "/selfcare-app/",
       "status": "soon",
-      "icon": "leaf",
       "accent": "#7d8f6a",
       "kind": {
         "en": "App",
@@ -116,7 +113,6 @@
       "id": "planner-app",
       "path": "/planner-app/",
       "status": "soon",
-      "icon": "calendar",
       "accent": "#4f6fd8",
       "kind": {
         "en": "App",
@@ -143,7 +139,6 @@
       "id": "plants-app",
       "path": "/plants-app/",
       "status": "soon",
-      "icon": "flower",
       "accent": "#4f9a6a",
       "kind": {
         "en": "App",
@@ -170,7 +165,6 @@
       "id": "songs-app",
       "path": "/songs-app/",
       "status": "soon",
-      "icon": "note",
       "accent": "#e0b23a",
       "kind": {
         "en": "Music",
@@ -198,7 +192,6 @@
       "id": "books-app",
       "path": "/books-app/",
       "status": "soon",
-      "icon": "book",
       "accent": "#c9a27e",
       "kind": {
         "en": "Writing",
@@ -227,7 +220,6 @@
       "path": "https://youtube.com/@yourchannel",
       "external": true,
       "status": "live",
-      "icon": "play",
       "accent": "#e8674f",
       "kind": {
         "en": "Video",
