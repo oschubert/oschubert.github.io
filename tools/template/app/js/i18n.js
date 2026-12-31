@@ -22,7 +22,11 @@ const dict = {
     syncRate: 'Google is limiting requests. Try again in a minute.',
     syncMismatch: 'This Drive belongs to a different Google account.',
     syncFailed: 'Sync failed. Your changes stay on this device.',
-    syncDone: ({ pulled, pushed }) => `Synced: ${pulled} in, ${pushed} out`,
+    syncDone: ({ pulled, pushed }) =>
+      pulled && pushed ? `Synced: received ${pulled}, sent ${pushed}`
+        : pulled ? `Synced: received ${pulled}`
+          : pushed ? `Synced: sent ${pushed}`
+            : 'Already up to date',
     authPopup: 'The Google window did not open. Allow pop-ups for this site.',
     authTimeout: 'Google did not answer in time. Try again.',
   },
@@ -44,7 +48,11 @@ const dict = {
     syncRate: 'Google begrenzt gerade die Anfragen. In einer Minute noch einmal.',
     syncMismatch: 'Dieses Drive gehört zu einem anderen Google-Konto.',
     syncFailed: 'Sync fehlgeschlagen. Deine Änderungen bleiben auf diesem Gerät.',
-    syncDone: ({ pulled, pushed }) => `Synchronisiert: ${pulled} rein, ${pushed} raus`,
+    syncDone: ({ pulled, pushed }) =>
+      pulled && pushed ? `Synchronisiert: ${pulled} erhalten, ${pushed} gesendet`
+        : pulled ? `Synchronisiert: ${pulled} erhalten`
+          : pushed ? `Synchronisiert: ${pushed} gesendet`
+            : 'Alles aktuell',
     authPopup: 'Das Google-Fenster wurde blockiert. Erlaube Pop-ups für diese Seite.',
     authTimeout: 'Google hat nicht rechtzeitig geantwortet. Bitte noch einmal.',
   },
@@ -66,7 +74,11 @@ const dict = {
     syncRate: 'Google ограничил запросы. Попробуйте через минуту.',
     syncMismatch: 'Этот Диск принадлежит другому аккаунту Google.',
     syncFailed: 'Синхронизация не прошла. Изменения остаются на этом устройстве.',
-    syncDone: ({ pulled, pushed }) => `Синхронизировано: получено ${pulled}, отправлено ${pushed}`,
+    syncDone: ({ pulled, pushed }) =>
+      pulled && pushed ? `Синхронизировано: получено ${pulled}, отправлено ${pushed}`
+        : pulled ? `Синхронизировано: получено ${pulled}`
+          : pushed ? `Синхронизировано: отправлено ${pushed}`
+            : 'Всё совпадает — менять нечего',
     authPopup: 'Окно Google не открылось. Разрешите всплывающие окна для сайта.',
     authTimeout: 'Google не ответил вовремя. Попробуйте ещё раз.',
   },

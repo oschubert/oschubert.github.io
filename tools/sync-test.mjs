@@ -244,8 +244,14 @@ async function main() {
   const phone = await device(APP, 'account-a');
   const laptop = await device(APP, 'account-a');
   await phone.store.put(rec('r1', 'свитер', at(0)));
-  await phone.drive.sync();
-  await laptop.drive.sync();
+  const firstPush = await phone.drive.sync();
+  const firstPull = await laptop.drive.sync();
+  // счётчики в сообщении «синхронизировано» должны говорить правду
+  check('счётчик отправленного не ноль', firstPush.pushed >= 1, JSON.stringify(firstPush));
+  check('счётчик полученного не ноль', firstPull.pulled >= 1, JSON.stringify(firstPull));
+  const idleSync = await laptop.drive.sync();
+  check('когда меняться нечему, оба счётчика нули',
+    idleSync.pulled === 0 && idleSync.pushed === 0, JSON.stringify(idleSync));
   const onLaptop = await laptop.store.live();
   check('запись с телефона доезжает до ноутбука', onLaptop.some(x => x.id === 'r1' && x.text === 'свитер'),
     JSON.stringify(onLaptop));

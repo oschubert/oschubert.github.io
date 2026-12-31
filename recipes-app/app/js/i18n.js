@@ -26,7 +26,11 @@ const dict = {
     driveIn: 'Sign in to Google',
     driveSync: 'Sync',
     driveOut: 'Sign out',
-    syncDone: ({ pulled, pushed }) => `Synced: ${pulled} in, ${pushed} out`,
+    syncDone: ({ pulled, pushed }) =>
+      pulled && pushed ? `Synced: received ${pulled}, sent ${pushed}`
+        : pulled ? `Synced: received ${pulled}`
+          : pushed ? `Synced: sent ${pushed}`
+            : 'Already up to date',
     storageOff: 'This browser did not give the app storage',
     favSub: 'The recipes you marked with a heart.', searchInFav: 'Search favourites',
     foundInFav: ({ n }) => `Found in favourites: ${n}`, notFoundInFav: 'Nothing in your favourites yet.',
@@ -86,7 +90,11 @@ const dict = {
     driveIn: 'Войти в Google',
     driveSync: 'Синхронизировать',
     driveOut: 'Выйти',
-    syncDone: ({ pulled, pushed }) => `Синхронизировано: получено ${pulled}, отправлено ${pushed}`,
+    syncDone: ({ pulled, pushed }) =>
+      pulled && pushed ? `Синхронизировано: получено ${pulled}, отправлено ${pushed}`
+        : pulled ? `Синхронизировано: получено ${pulled}`
+          : pushed ? `Синхронизировано: отправлено ${pushed}`
+            : 'Всё совпадает — менять нечего',
     storageOff: 'Браузер не дал приложению хранилище',
     favSub: 'Рецепты, которые вы отметили сердечком.', searchInFav: 'Поиск в избранном',
     foundInFav: ({ n }) => `В избранном найдено: ${n}`, notFoundInFav: 'В избранном ничего не нашлось.',
@@ -146,7 +154,11 @@ const dict = {
     driveIn: 'Bei Google anmelden',
     driveSync: 'Synchronisieren',
     driveOut: 'Abmelden',
-    syncDone: ({ pulled, pushed }) => `Synchronisiert: ${pulled} erhalten, ${pushed} gesendet`,
+    syncDone: ({ pulled, pushed }) =>
+      pulled && pushed ? `Synchronisiert: ${pulled} erhalten, ${pushed} gesendet`
+        : pulled ? `Synchronisiert: ${pulled} erhalten`
+          : pushed ? `Synchronisiert: ${pushed} gesendet`
+            : 'Alles aktuell',
     storageOff: 'Der Browser hat der App keinen Speicher gegeben',
     favSub: 'Rezepte, die du mit einem Herz markiert hast.', searchInFav: 'Favoriten durchsuchen',
     foundInFav: ({ n }) => `In Favoriten gefunden: ${n}`, notFoundInFav: 'In den Favoriten nichts gefunden.',

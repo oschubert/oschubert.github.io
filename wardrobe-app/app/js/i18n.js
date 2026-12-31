@@ -149,7 +149,11 @@ const dict = {
     syncNow: 'Синхронизировать',
     themeTitle: 'Тёмная тема',
     synced: 'Синхронизировано',
-    syncDone: ({ pulled, pushed }) =>`Синхронизировано: получено ${pulled}, отправлено ${pushed}`,
+    syncDone: ({ pulled, pushed }) =>
+      pulled && pushed ? `Синхронизировано: получено ${pulled}, отправлено ${pushed}`
+        : pulled ? `Синхронизировано: получено ${pulled}`
+          : pushed ? `Синхронизировано: отправлено ${pushed}`
+            : 'Всё совпадает — менять нечего',
     syncFail: 'Не удалось синхронизировать: ',
     syncing: 'Синхронизация…',
     noColor: 'Без цвета',
@@ -310,7 +314,11 @@ const dict = {
     syncNow: 'Sync now',
     themeTitle: 'Dark theme',
     synced: 'Synced',
-    syncDone: ({ pulled, pushed }) =>`Synced: received ${pulled}, sent ${pushed}`,
+    syncDone: ({ pulled, pushed }) =>
+      pulled && pushed ? `Synced: received ${pulled}, sent ${pushed}`
+        : pulled ? `Synced: received ${pulled}`
+          : pushed ? `Synced: sent ${pushed}`
+            : 'Already up to date',
     syncFail: 'Sync failed: ',
     syncing: 'Syncing…',
     noColor: 'No colour',
@@ -471,7 +479,11 @@ const dict = {
     syncNow: 'Jetzt synchronisieren',
     themeTitle: 'Dunkles Design',
     synced: 'Synchronisiert',
-    syncDone: ({ pulled, pushed }) =>`Synchronisiert: erhalten ${pulled}, gesendet ${pushed}`,
+    syncDone: ({ pulled, pushed }) =>
+      pulled && pushed ? `Synchronisiert: ${pulled} erhalten, ${pushed} gesendet`
+        : pulled ? `Synchronisiert: ${pulled} erhalten`
+          : pushed ? `Synchronisiert: ${pushed} gesendet`
+            : 'Alles aktuell',
     syncFail: 'Synchronisierung fehlgeschlagen: ',
     syncing: 'Synchronisierung…',
     noColor: 'Ohne Farbe',
