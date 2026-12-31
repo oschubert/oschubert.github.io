@@ -28,6 +28,7 @@ function createFakeDrive() {
   let seq = 0;
   let failNext = null;                  // 'write' | 'read' — имитация обрыва
   let slowItemWrite = 0;                // задержка одной записи: сеть отвечает не по порядку
+  let calls = 0;                        // все обращения к Drive: следим за фоновыми
 
   const add = (name, mimeType, parents, content = '') => {
     const id = `f${++seq}`;
@@ -73,6 +74,7 @@ function createFakeDrive() {
   }
 
   globalThis.fetch = async (url, opts = {}) => {
+    calls += 1;
     const u = new URL(String(url));
     const method = (opts.method || 'GET').toUpperCase();
     const isWrite = method !== 'GET';
@@ -129,6 +131,7 @@ function createFakeDrive() {
   return {
     files,
     failOnce(kind = 'write') { failNext = kind; },
+    calls: () => calls,
     slowNextItemWrite(ms) { slowItemWrite = ms; },
     dump: () => [...files.values()].map(f => ({ name: f.name, content: f.content })),
   };
@@ -370,6 +373,15 @@ async function main() {
   const same = await laptop.store.put({ ...before });
   check('put() не двигает часы записи', same.updatedAt === before.updatedAt,
     `${before.updatedAt} → ${same.updatedAt}`);
+
+  // 13. никаких фоновых синхронизаций: без действия человека Drive не трогаем
+  const idle = await device(APP, 'account-a');
+  const beforeIdle = cloud.calls();
+  await new Promise(r => setTimeout(r, 1700));
+  check('drive сам не синхронизируется', cloud.calls() === beforeIdle,
+    `новых запросов: ${cloud.calls() - beforeIdle}`);
+  check('в API нет автоматических повторов', typeof idle.drive.syncSoon === 'undefined'
+    && typeof idle.drive.pullSoon === 'undefined');
 
   // индекс не растёт дублями
   const indexFiles = [...files.values()].filter(f => f.name === 'index.json');

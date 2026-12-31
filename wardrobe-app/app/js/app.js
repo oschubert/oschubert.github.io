@@ -6,12 +6,12 @@
 // Identity of the app: the folder name, the Drive folder and the launcher tile.
 const APP = { id: 'wardrobe-app', title: 'Wardrobe', accent: '#111111' };
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=87';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=87';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=87';
-import { createDrive } from './drive.js?v=87';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=89';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=89';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=89';
+import { createDrive } from './drive.js?v=89';
 import { toast as portalToast, confirmDialog, welcomeDialog, createSyncNotice } from '/shared/ui.js';
-import { openWardrobeDB } from './db.js?v=87';
+import { openWardrobeDB } from './db.js?v=89';
 import { syncSummary } from '/shared/errors.js';
 
 const iconNode = svg => {
@@ -1281,8 +1281,8 @@ async function pushToDrive(item) {
   if (i >= 0) items[i] = { ...items[i], imgName };
 }
 
-// Перечитываем всё из хранилища: и после кнопки, и после тихого подтягивания
-// изменений с другой машины (см. onSynced ниже).
+// Перечитываем всё из хранилища после синхронизации: локальные записи уже
+// слиты с Drive, интерфейс должен показать именно их.
 async function reloadFromStore() {
   items = (await DB.all()).filter(isItem).map(asItem);
   for (const it of items) dropUrl(it.id);
@@ -1292,11 +1292,12 @@ async function reloadFromStore() {
   render();
 }
 
-// Плашку показывает сам drive (onChange) — и только на полную синхронизацию,
-// поэтому ручных set(true/false) здесь нет.
+// Синхронизация — только действием человека: вход в Google или кнопка в шапке.
+// Фоновых сверок нет намеренно.
 async function syncFromDrive() {
   const res = await drive.pull();
   await reloadFromStore();
+  if (res) toast(syncSummary(res, T), 'ok');
   return res;
 }
 
@@ -1307,12 +1308,10 @@ const drive = createDrive({
   db: DB,
   getStore: () => DB.ready(),
   onChange: status => { syncDriveButton(); syncNotice.set(!!status?.busy); },
-  onSynced: () => reloadFromStore(),
   onSignedIn: async () => {
     toast(T('driveInDone'), 'ok');
     try {
-      const res = await syncFromDrive();
-      if (res) toast(syncSummary(res, T), 'ok');
+      await syncFromDrive();
     } catch (e) {
       toast(T('syncFail') + (e?.message || ''), 'error');
     }
@@ -1514,8 +1513,7 @@ const isExpired = e => /expired|auth/i.test(e?.message || e?.code || '');
 document.addEventListener('portal:signin', async () => {
   if (!drive.signedIn()) return drive.signIn();
   try {
-    const res = await syncFromDrive();
-    if (res) toast(syncSummary(res, T), 'ok');
+    await syncFromDrive();          // итог синка показывает сама syncFromDrive
   } catch (e) {
     if (isExpired(e)) {
       // the token lives one hour; renew it on the spot — the click is the gesture

@@ -40,7 +40,6 @@ const TOMBSTONE_TTL = 90 * 24 * 60 * 60 * 1000;   // 90 дней
 
 export function createDrive({
   appId, getToken, store, t = k => k, toast, rootName = DEFAULT_ROOT, onChange,
-  onSynced, autoPull = true, pullInterval = 30_000,
   tombstoneTtl = TOMBSTONE_TTL,
 } = {}) {
   if (!appId) throw new Error('createDrive: appId is required');
@@ -48,7 +47,6 @@ export function createDrive({
   let fileMap = null;      // name -> { id }
   let indexData = null;    // last index.json read
   let syncing = false;     // a full sync is running (re-entry guard)
-  let quietRun = false;    // текущий sync — фоновый: без плашки на весь экран
   let active = 0;          // запросов к Drive в полёте: push / remove / sync
 
   // Все записи идут строго по очереди. Без этого два быстрых нажатия (сердечко,
@@ -62,67 +60,15 @@ export function createDrive({
     return run;
   }
 
-  /* busy — это полная синхронизация, и только она: приложения показывают на неё
-     оверлей на весь экран. Отправка одной записи (сердечко, отметка «надевала»)
-     идёт в очереди молча, иначе экран мигал бы на каждое нажатие. */
+  /* busy — это полная синхронизация, и только она: приложение показывает на неё
+     плашку «Синхронизация…». Отправка одной записи (сердечко, отметка «надевала»)
+     идёт в очереди молча, иначе экран мигал бы на каждое нажатие.
+     Синхронизация запускается только действием человека: вход в Google, кнопка
+     в шапке. Никаких фоновых сверок по таймеру, по возврату на вкладку или после
+     ошибки — это осознанное решение портала, а не забытая возможность. */
   const notify = (error = null) => {
-    try { onChange?.({ busy: syncing && !quietRun, writing: active > 0, error }); } catch (e) { console.warn(e); }
+    try { onChange?.({ busy: syncing, writing: active > 0, error }); } catch (e) { console.warn(e); }
   };
-
-  /* Повтор после обрыва. Запись уже лежит локально и новее индекса, поэтому
-     достаточно один раз прогнать sync(): он дошьёт то, что не уехало. */
-  let dirty = false;
-  let retryTimer = 0;
-  function syncSoon(delay = 1500) {
-    dirty = true;
-    if (retryTimer || typeof setTimeout !== 'function') return;
-    retryTimer = setTimeout(() => {
-      retryTimer = 0;
-      if (!dirty || !getToken?.()) return;
-      sync({ quiet: true }).then(() => { dirty = false; }).catch(() => {});
-    }, delay);
-  }
-
-  /* Ноутбук не должен жить вчерашней картинкой: телефон уже отметил вещь, а
-     вкладка на ноутбуке об этом не знает. При возврате на вкладку (или в сеть)
-     тихо подтягиваем изменения — без тостов и не чаще раза в минуту. */
-  let lastPull = 0;
-  function pullSoon(delay = 600) {
-    if (!autoPull || !getToken?.() || syncing) return;
-    if (Date.now() - lastPull < pullInterval) return;
-    setTimeout(() => {
-      if (!getToken?.() || syncing) return;
-      lastPull = Date.now();
-      sync({ quiet: true }).catch(() => {});
-    }, delay);
-  }
-
-  // Сессия восстанавливается из sessionStorage ещё до первого кадра: сразу
-  // сверяемся с Drive, чтобы после Ctrl+F5 вкладка не показывала вчерашнее.
-  if (typeof setTimeout === 'function' && getToken?.()) {
-    setTimeout(() => pullSoon(0), 1200);
-  }
-
-  if (typeof window !== 'undefined' && window.addEventListener) {
-    const retryNow = () => { if (dirty) syncSoon(400); };
-    window.addEventListener('online', retryNow);
-    // Вкладка может стоять открытой часами: раз в минуту тихо проверяем, не
-    // изменилось ли что-то на другой машине. Это дешевле, чем объяснять,
-    // почему отметка с телефона «не появилась».
-    if (typeof setInterval === 'function') {
-      const poll = setInterval(() => {
-        if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
-        pullSoon(0);
-      }, 60_000);
-      poll?.unref?.();
-    }
-    window.addEventListener('focus', () => pullSoon());
-    document.addEventListener?.('visibilitychange', () => {
-      if (document.visibilityState !== 'visible') return;
-      retryNow();
-      pullSoon();
-    });
-  }
 
   async function req(url, opts = {}) {
     const token = getToken?.();
@@ -282,7 +228,6 @@ export function createDrive({
     try {
       return await task();
     } catch (e) {
-      syncSoon();
       throw e;
     } finally {
       active -= 1;
@@ -371,11 +316,10 @@ export function createDrive({
     return record;
   }
 
-  async function sync({ quiet = false } = {}) {
+  async function sync() {
     if (syncing) return { skipped: true };
     if (!getToken()) throw new AuthExpiredError();
     syncing = true;
-    quietRun = quiet;
     active += 1;
     notify();
     try {
@@ -459,15 +403,9 @@ export function createDrive({
       }
       await writeIndex(finalIndex, localAccount || remote?.accountSub, finalDeleted);
       await store?.markSynced?.();
-      dirty = false;
-      const result = { pulled: merged.pulled.length, pushed, downloaded: downloaded.length };
-      if (result.pulled || result.pushed) {
-        try { onSynced?.(result); } catch (e) { console.warn(e); }
-      }
-      return result;
+      return { pulled: merged.pulled.length, pushed, downloaded: downloaded.length };
     } finally {
       syncing = false;
-      quietRun = false;
       active -= 1;
       notify();
     }

@@ -884,8 +884,6 @@ async function boot() {
     drive = createDrive({
       appId: APP.id, getToken: auth.getToken, store, t, toast,
       onChange: status => syncNotice.set(!!status?.busy),
-      // другая машина что-то изменила — перечитываем и перерисовываем
-      onSynced: async () => { await hydrate(); CATALOG = null; render(true); },
     });
     await hydrate();
   } catch (err) {
