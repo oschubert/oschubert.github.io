@@ -6,6 +6,7 @@
 // Проверяет то, что ломалось: быстрый синк раньше не показывал плашку вообще
 // (её отменял дебаунс), и снаружи это выглядело как «кнопка не работает».
 
+import { readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -80,5 +81,22 @@ await new Promise(r => setTimeout(r, 520));
 ok('плашка скрывается после показа', el.hidden === true);
 ok('страница больше не «занята»', document.body.attrs['aria-busy'] === undefined, JSON.stringify(document.body.attrs));
 
+/* Статическая часть: приложение обязано связать плашку с Drive. Именно здесь
+   была ошибка — гардероб создавал общий движок без onChange, и плашка не
+   появлялась, хотя синхронизация шла. */
+const wired = [
+  ['wardrobe-app/app/js/drive.js', /onChange/],
+  ['recipes-app/app/js/app.js', /onChange:\s*status\s*=>\s*syncNotice\.set/],
+  ['tools/template/app/js/app.js', /onChange:\s*status\s*=>\s*syncNotice\.set/],
+  ['wardrobe-app/app/js/app.js', /onChange:\s*status\s*=>\s*\{[^}]*syncNotice\.set/],
+];
+for (const [file, pattern] of wired) {
+  const src = readFileSync(join(ROOT, file), 'utf8');
+  const calls = src.match(/create(?:Portal)?Drive\(\{[^}]*\}/g) || [];
+  ok(`${file}: createDrive получает onChange`, calls.length > 0 && calls.every(c => /onChange/.test(c)),
+    calls.length ? calls.find(c => !/onChange/.test(c)) : 'вызов не найден');
+  ok(`${file}: onChange связан с плашкой`, pattern.test(src));
+}
+
 if (fail.length) { console.log('✗ ' + fail.join('\n✗ ')); process.exit(1); }
-console.log('· плашка «Синхронизация…»: 6 проверок пройдено, 0 ошибок');
+console.log('· плашка «Синхронизация…»: ' + (6 + wired.length * 2) + ' проверок пройдено, 0 ошибок');

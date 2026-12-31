@@ -23,7 +23,10 @@ export function createDrive({ appId, t, toast, db, getStore, onChange, onSignedI
   // and the store is only ready after IndexedDB opens.
   let portal = null;
   async function engine() {
-    portal ??= createPortalDrive({ appId, getToken: auth.getToken, store: await getStore(), t, toast });
+    // onChange обязателен: по нему приложение узнаёт, что обмен с Drive идёт, и
+    // показывает плашку «Синхронизация…». Без него гардероб синхронизировался
+    // молча — снаружи это выглядело как «кнопка ничего не делает».
+    portal ??= createPortalDrive({ appId, getToken: auth.getToken, store: await getStore(), t, toast, onChange });
     return portal;
   }
 
