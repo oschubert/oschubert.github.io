@@ -6,12 +6,12 @@
 // Identity of the app: the folder name, the Drive folder and the launcher tile.
 const APP = { id: 'wardrobe-app', title: 'Wardrobe', accent: '#111111' };
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=90';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=90';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=90';
-import { createDrive } from './drive.js?v=90';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=91';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=91';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=91';
+import { createDrive } from './drive.js?v=91';
 import { toast as portalToast, confirmDialog, welcomeDialog, createSyncNotice } from '/shared/ui.js';
-import { openWardrobeDB } from './db.js?v=90';
+import { openWardrobeDB } from './db.js?v=91';
 import { syncSummary } from '/shared/errors.js';
 
 const iconNode = svg => {
@@ -1511,7 +1511,11 @@ const isExpired = e => /expired|auth/i.test(e?.message || e?.code || '');
 // Same handler for the header button: signing out and back in is not needed to
 // refresh the list, one tap on "sync" is enough.
 document.addEventListener('portal:signin', async () => {
-  if (!drive.signedIn()) return drive.signIn();
+  // вход тоже не должен «молчать»: любая неожиданная ошибка становится тостом
+  if (!drive.signedIn()) {
+    try { await drive.signIn(); } catch (e) { toast(T('syncFail') + (e?.message || ''), 'error'); }
+    return;
+  }
   try {
     await syncFromDrive();          // итог синка показывает сама syncFromDrive
   } catch (e) {

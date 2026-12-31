@@ -58,14 +58,20 @@ export function toast(message, { type = 'ok', timeout = 2600 } = {}) {
    Долгая работа с Drive должна быть видна: иначе синк выглядит как «ничего не
    происходит», и человек жмёт кнопку ещё раз. Вид один на все приложения —
    затемнение с блюром на весь экран и плашка по центру, как было в гардеробе.
-   Приложения только говорят busy/не busy (onChange у /shared/drive.js). */
+   Приложения только говорят busy/не busy (onChange у /shared/drive.js).
+
+   Показываем сразу, без задержки: раньше стоял дебаунс на 250 мс, и синк,
+   который укладывался в это время, не показывал ничего — снаружи это выглядело
+   как «кнопка не работает». Держим плашку минимум minVisible мс, чтобы она не
+   мигала одним кадром. */
 
 let syncEl = null;
 
-export function createSyncNotice({ label = 'Syncing…', delay = 250 } = {}) {
+export function createSyncNotice({ label = 'Syncing…', minVisible = 450 } = {}) {
   let text = label;
-  let wanted = false;
-  let timer = 0;
+  let visible = false;
+  let shownAt = 0;
+  let hideTimer = 0;
 
   function build() {
     if (syncEl?.isConnected) return syncEl;
@@ -86,26 +92,28 @@ export function createSyncNotice({ label = 'Syncing…', delay = 250 } = {}) {
   }
 
   function show() {
-    if (wanted) return;
-    wanted = true;
-    clearTimeout(timer);
-    // короткая задержка: отправка одной записи не должна мигать оверлеем
-    timer = setTimeout(() => {
-      if (!wanted) return;
-      const el = build();
-      if (el) {
-        el.hidden = false;
-        // пока идёт обмен с Drive, приложение честно «занято»
-        document.body.setAttribute('aria-busy', 'true');
-      }
-    }, delay);
+    clearTimeout(hideTimer);
+    if (visible) return;
+    visible = true;
+    const el = build();
+    if (!el) { visible = false; return; }
+    shownAt = Date.now();
+    el.hidden = false;
+    document.body.setAttribute('aria-busy', 'true');
   }
 
   function hide() {
-    wanted = false;
-    clearTimeout(timer);
-    if (syncEl) syncEl.hidden = true;
-    document.body?.removeAttribute('aria-busy');
+    if (!visible) return;
+    visible = false;
+    if (!syncEl) return;
+    // даём плашке провисеть хотя бы миг: иначе быстрый синк мигает одним кадром
+    const wait = Math.max(0, minVisible - (Date.now() - shownAt));
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (visible || !syncEl) return;
+      syncEl.hidden = true;
+      document.body?.removeAttribute('aria-busy');
+    }, wait);
   }
 
   return {
