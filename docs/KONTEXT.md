@@ -136,7 +136,7 @@ const drive = createDrive({ appId: APP.id, getToken: auth.getToken, store, t: i1
 
 | Модуль | Ключевое |
 | --- | --- |
-| `auth.js` | `signIn()`, `getToken()`, `account()`, `signOut()`. Один client ID, scope `drive.file`, токен в `sessionStorage` (до закрытия вкладки) |
+| `auth.js` | `signIn()`, `getToken()`, `account()`, `signOut()`. Один client ID, scope `drive.file`, токен только в памяти, каждый заход начинается без входа |
 | `store.js` | `all/live/get/put/del/merge/exportJSON/importJSON`, `accountId` |
 | `drive.js` | `sync()`, `push(item)`, `remove(id)`, `readJSON/writeJSON`, `AccountMismatchError` |
 | `i18n.js` | `t(key, vars)`, `setLang`, `applyStaticTexts`, `pick({en,de,ru})` |

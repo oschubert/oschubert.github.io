@@ -75,7 +75,7 @@ document.addEventListener('portal:signin', () => auth.signIn().then(() => drive.
 | --- | --- |
 | `createAuth({ onChange })` | фабрика |
 | `signIn()` | попап по жесту пользователя → `{ token, account, accountChanged, previousAccount }` |
-| `getToken()` | access token или `null` (живёт ~1 час, хранится в sessionStorage вкладки) |
+| `getToken()` | access token или `null` (живёт ~1 час, только в памяти — каждый заход без входа) |
 | `account()` | `{ sub, email, name }` последнего входа |
 | `signOut()` / `invalidate()` | выход / сброс протухшего токена |
 

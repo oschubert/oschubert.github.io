@@ -6,12 +6,12 @@
 // Identity of the app: the folder name, the Drive folder and the launcher tile.
 const APP = { id: 'wardrobe-app', title: 'Wardrobe', accent: '#111111' };
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=89';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=89';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=89';
-import { createDrive } from './drive.js?v=89';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=90';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=90';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=90';
+import { createDrive } from './drive.js?v=90';
 import { toast as portalToast, confirmDialog, welcomeDialog, createSyncNotice } from '/shared/ui.js';
-import { openWardrobeDB } from './db.js?v=89';
+import { openWardrobeDB } from './db.js?v=90';
 import { syncSummary } from '/shared/errors.js';
 
 const iconNode = svg => {
