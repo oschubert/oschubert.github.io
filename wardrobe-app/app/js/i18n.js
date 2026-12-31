@@ -1,11 +1,25 @@
-// UI strings for ru / en / de: one flat key space, one reader T().
-// Arrow values are interpolation helpers, e.g. T('shown')(3, 12).
+// UI strings for ru / en / de. The mechanism is shared (/shared/i18n.js), the
+// dictionary is this app's own. Values may be strings with {placeholders} or
+// functions that receive one object: t('shown', { n: 3, t: 12 }).
+
+import { createI18n } from '/shared/i18n.js';
 
 export const LANGS = ['en', 'de', 'ru'];
 
-const I18N = {
+const dict = {
   ru: {
+    footer_legal: "Правовая информация",
+    syncOffline: "Нет связи. Изменения остаются на этом устройстве.",
+    syncAuth: "Вход в Google истёк. Войдите заново.",
+    syncQuota: "Диск не принял файл: закончилось место.",
+    syncNotFound: "Этого файла больше нет на Диске.",
+    syncRate: "Google ограничил запросы. Попробуйте через минуту.",
+    syncMismatch: "Этот Диск принадлежит другому аккаунту Google.",
+    syncFailed: "Синхронизация не прошла. Изменения остаются на этом устройстве.",
     // shell
+    accTitle: 'Другой аккаунт Google',
+    accUpload: 'Загрузить',
+    cancel: 'Отмена',
     appName: 'Wardrobe',
     addItem: 'Добавить вещь',
     all: 'Все',
@@ -19,23 +33,16 @@ const I18N = {
     close: 'Закрыть',
     tagsAria: 'Теги',
     langLabel: 'Язык',
-    themeDark: 'Тёмная тема',
-    themeLight: 'Светлая тема',
-    privacy: 'Datenschutz',
-    imprint: 'Impressum',
     allApps: 'Все приложения',
     nav_impressum: 'Impressum',
     nav_datenschutz: 'Datenschutz',
-    footer_legal: 'Правовая информация',
-
-    // filter bar
     colorFilter: 'Цвет',
     seasonsTags: 'Сезон и теги',
     clearFilters: 'Сбросить фильтры',
     wearLabel: 'Ношение',
     wornOnly: 'Надевала',
     unwornOnly: 'Не надевала',
-    shown: (n,t)=>`Показано: ${n} из ${t}`,
+    shown: ({ n, t }) =>`Показано: ${n} из ${t}`,
     empty: 'Пока пусто. Нажмите «Добавить вещь».',
     noFav: 'В избранном пока ничего нет.',
     noMatch: 'Ничего не найдено. Сбросьте фильтры.',
@@ -57,8 +64,11 @@ const I18N = {
     photoGot: 'Фото получено, обрабатываю',
     processing: 'Обрабатываю фото…',
     detecting: 'Определяю категорию…',
+    authTimeout: 'Google не ответил за 60 секунд. Проверь блокировку всплывающих окон для этого сайта.',
+    authPopup: 'Окно Google закрылось или было заблокировано.',
+    accMismatch: ({ email }) => `В Google вошёл аккаунт ${email}.\n\nДанные на этом устройстве сохранены под другим аккаунтом Google.\n\nOK — загрузить эти данные в новый аккаунт.\nОтмена — ничего не синхронизировать.`,
     bgSkipped: 'Фон не убран: не получилось отделить предмет. Фото сохранено как есть — его можно заменить.',
-    suggested: (n,p)=>`Предложено: ${n} (${p}%). Можно поменять.`,
+    suggested: ({ n, p }) =>`Предложено: ${n} (${p}%). Можно поменять.`,
     manual: 'Категорию выберите вручную.',
     replacePhoto: 'Заменить фото',
     save: 'Сохранить',
@@ -67,7 +77,7 @@ const I18N = {
     deleted: 'Вещь удалена',
     confirmDelete: 'Удалить вещь?',
     dbError: 'Не удалось открыть хранилище',
-    openCard: n=>`Открыть: ${n}`,
+    openCard: ({ n }) =>`Открыть: ${n}`,
     untitled: 'Без названия',
     addError: 'Ошибка при добавлении: ',
 
@@ -92,7 +102,7 @@ const I18N = {
     saveChanges: 'Сохранить изменения',
     outfitSaved: 'Образ сохранён в «Мои образы»',
     outfitUpdated: 'Образ обновлён',
-    outfitDefault: n=>`Образ ${n}`,
+    outfitDefault: ({ n }) =>`Образ ${n}`,
     clearShort: 'Очистить',
     discardChanges: 'Закрыть без сохранения?',
     seasons: 'Сезон',
@@ -118,9 +128,9 @@ const I18N = {
     selectOutfits: 'Выбрать образы',
     selectAll: 'Выбрать все',
     deselectAll: 'Снять выбор',
-    deleteSelected: n=>n ? `Удалить (${n})` : 'Удалить',
-    confirmDeleteOutfits: n=>`Удалить образов: ${n}?`,
-    outfitsDeleted: n=>`Удалено образов: ${n}`,
+    deleteSelected: ({ n }) =>n ? `Удалить (${n})` : 'Удалить',
+    confirmDeleteOutfits: ({ n }) =>`Удалить образов: ${n}?`,
+    outfitsDeleted: ({ n }) =>`Удалено образов: ${n}`,
     deleteOutfit: 'Удалить',
     confirmDeleteOutfit: 'Удалить образ?',
     outfitDeleted: 'Образ удалён',
@@ -132,27 +142,23 @@ const I18N = {
     pickEmpty: 'Ничего не найдено',
     pickNone: 'В гардеробе пока нет вещей',
     pickDone: 'Готово',
-    inOutfitCount: n=>`В образе: ${n}`,
+    inOutfitCount: ({ n }) =>`В образе: ${n}`,
 
     // google drive
     driveIn: 'Войти в Google',
     syncNow: 'Синхронизировать',
+    themeTitle: 'Тёмная тема',
     synced: 'Синхронизировано',
-    syncedCount: (p,u)=>`Синхронизировано: получено ${p}, отправлено ${u}`,
+    syncDone: ({ pulled, pushed }) =>`Синхронизировано: получено ${pulled}, отправлено ${pushed}`,
     syncFail: 'Не удалось синхронизировать: ',
-    confirmSignOut: 'Выйти из Google? Данные останутся на этом устройстве.',
-    syncHintLong: 'Нажмите, чтобы синхронизировать. Удерживайте, чтобы выйти из Google.',
     syncing: 'Синхронизация…',
     noColor: 'Без цвета',
     driveOut: 'Выйти из Google',
     driveInDone: 'Вы вошли в Google',
     driveOutDone: 'Вы вышли из Google',
-    driveNoId: 'Не задан ID клиента Google',
-    driveNoLib: 'Не загрузилась библиотека входа Google',
-    driveNeedSignIn: 'Войдите в Google заново',
     welcomeTitle: 'Сохраните свои вещи',
     welcomeText: 'Вещи пока хранятся только на этом телефоне. Войдите в Google, чтобы они сохранялись в вашем Диске и не пропали.',
-    lastSync: when => `Последняя синхронизация: ${when}.`,
+    lastSync: ({ when }) => `Последняя синхронизация: ${when}.`,
     neverSynced: 'Синхронизации ещё не было.',
     syncHint: 'Чтобы подтянуть изменения с другого устройства, войдите в Google.',
     welcomeIn: 'Войти в Google',
@@ -163,7 +169,18 @@ const I18N = {
     no: 'Нет',
   },
   en: {
+    footer_legal: "Legal",
+    syncOffline: "No connection. Your changes stay on this device.",
+    syncAuth: "Google sign-in expired. Sign in again.",
+    syncQuota: "Drive refused the upload: the account is out of space.",
+    syncNotFound: "That file is no longer in Drive.",
+    syncRate: "Google is limiting requests. Try again in a minute.",
+    syncMismatch: "This Drive belongs to a different Google account.",
+    syncFailed: "Sync failed. Your changes stay on this device.",
     // shell
+    accTitle: 'Another Google account',
+    accUpload: 'Upload',
+    cancel: 'Cancel',
     appName: 'Wardrobe',
     addItem: 'Add item',
     all: 'All',
@@ -177,23 +194,16 @@ const I18N = {
     close: 'Close',
     tagsAria: 'Tags',
     langLabel: 'Language',
-    themeDark: 'Dark theme',
-    themeLight: 'Light theme',
-    privacy: 'Privacy policy',
-    imprint: 'Legal notice',
     allApps: 'All apps',
     nav_impressum: 'Impressum',
     nav_datenschutz: 'Datenschutz',
-    footer_legal: 'Legal',
-
-    // filter bar
     colorFilter: 'Color',
     seasonsTags: 'Season & tags',
     clearFilters: 'Clear filters',
     wearLabel: 'Worn',
     wornOnly: 'Worn',
     unwornOnly: 'Not worn',
-    shown: (n,t)=>`Showing: ${n} of ${t}`,
+    shown: ({ n, t }) =>`Showing: ${n} of ${t}`,
     empty: 'Nothing here yet. Tap “Add item”.',
     noFav: 'No favorites yet.',
     noMatch: 'Nothing found. Clear the filters.',
@@ -215,8 +225,11 @@ const I18N = {
     photoGot: 'Photo received, processing',
     processing: 'Preparing photo…',
     detecting: 'Detecting category…',
+    authTimeout: 'Google did not respond within 60 seconds. Check that pop-ups are allowed for this site.',
+    authPopup: 'The Google window was closed or blocked.',
+    accMismatch: ({ email }) => `Google is signed in as ${email}.\n\nThe data on this device was saved under a different Google account.\n\nOK — upload this data to the new account.\nCancel — do not sync anything.`,
     bgSkipped: 'The background wasn\u2019t removed: the item couldn\u2019t be separated. The photo is saved as is.',
-    suggested: (n,p)=>`Suggested: ${n} (${p}%). You can change it.`,
+    suggested: ({ n, p }) =>`Suggested: ${n} (${p}%). You can change it.`,
     manual: 'Please choose a category.',
     replacePhoto: 'Replace photo',
     save: 'Save',
@@ -225,7 +238,7 @@ const I18N = {
     deleted: 'Item deleted',
     confirmDelete: 'Delete this item?',
     dbError: 'Could not open storage',
-    openCard: n=>`Open: ${n}`,
+    openCard: ({ n }) =>`Open: ${n}`,
     untitled: 'Untitled',
     addError: 'Error while adding: ',
 
@@ -250,7 +263,7 @@ const I18N = {
     saveChanges: 'Save changes',
     outfitSaved: 'Outfit saved to My outfits',
     outfitUpdated: 'Outfit updated',
-    outfitDefault: n=>`Outfit ${n}`,
+    outfitDefault: ({ n }) =>`Outfit ${n}`,
     clearShort: 'Clear',
     discardChanges: 'Close without saving?',
     seasons: 'Season',
@@ -276,9 +289,9 @@ const I18N = {
     selectOutfits: 'Select outfits',
     selectAll: 'Select all',
     deselectAll: 'Deselect all',
-    deleteSelected: n=>n ? `Delete (${n})` : 'Delete',
-    confirmDeleteOutfits: n=>`Delete ${n} outfits?`,
-    outfitsDeleted: n=>`Outfits deleted: ${n}`,
+    deleteSelected: ({ n }) =>n ? `Delete (${n})` : 'Delete',
+    confirmDeleteOutfits: ({ n }) =>`Delete ${n} outfits?`,
+    outfitsDeleted: ({ n }) =>`Outfits deleted: ${n}`,
     deleteOutfit: 'Delete',
     confirmDeleteOutfit: 'Delete this outfit?',
     outfitDeleted: 'Outfit deleted',
@@ -290,27 +303,23 @@ const I18N = {
     pickEmpty: 'Nothing found',
     pickNone: 'Add items to your wardrobe first',
     pickDone: 'Done',
-    inOutfitCount: n=>`In outfit: ${n}`,
+    inOutfitCount: ({ n }) =>`In outfit: ${n}`,
 
     // google drive
     driveIn: 'Sign in with Google',
     syncNow: 'Sync now',
+    themeTitle: 'Dark theme',
     synced: 'Synced',
-    syncedCount: (p,u)=>`Synced: received ${p}, sent ${u}`,
+    syncDone: ({ pulled, pushed }) =>`Synced: received ${pulled}, sent ${pushed}`,
     syncFail: 'Sync failed: ',
-    confirmSignOut: 'Sign out of Google? Your data stays on this device.',
-    syncHintLong: 'Click to sync. Press and hold to sign out of Google.',
     syncing: 'Syncing…',
     noColor: 'No colour',
     driveOut: 'Sign out of Google',
     driveInDone: 'You are signed in to Google',
     driveOutDone: 'You signed out of Google',
-    driveNoId: 'Google client ID is missing',
-    driveNoLib: 'Google sign-in library did not load',
-    driveNeedSignIn: 'Please sign in to Google again',
     welcomeTitle: 'Save your items',
     welcomeText: 'Items are only stored on this phone for now. Sign in with Google so they are saved to your Drive and not lost.',
-    lastSync: when => `Last sync: ${when}.`,
+    lastSync: ({ when }) => `Last sync: ${when}.`,
     neverSynced: 'Never synced yet.',
     syncHint: 'Sign in to Google to pull changes from another device.',
     welcomeIn: 'Sign in with Google',
@@ -321,7 +330,18 @@ const I18N = {
     no: 'No',
   },
   de: {
+    footer_legal: "Rechtliches",
+    syncOffline: "Keine Verbindung. Deine Änderungen bleiben auf diesem Gerät.",
+    syncAuth: "Die Google-Anmeldung ist abgelaufen. Bitte neu anmelden.",
+    syncQuota: "Drive hat den Upload abgelehnt: Der Speicher ist voll.",
+    syncNotFound: "Diese Datei liegt nicht mehr in Drive.",
+    syncRate: "Google begrenzt gerade die Anfragen. In einer Minute noch einmal.",
+    syncMismatch: "Dieses Drive gehört zu einem anderen Google-Konto.",
+    syncFailed: "Sync fehlgeschlagen. Deine Änderungen bleiben auf diesem Gerät.",
     // shell
+    accTitle: 'Anderes Google-Konto',
+    accUpload: 'Hochladen',
+    cancel: 'Abbrechen',
     appName: 'Wardrobe',
     addItem: 'Artikel hinzufügen',
     all: 'Alle',
@@ -335,23 +355,16 @@ const I18N = {
     close: 'Schließen',
     tagsAria: 'Schlagwörter',
     langLabel: 'Sprache',
-    themeDark: 'Dunkles Design',
-    themeLight: 'Helles Design',
-    privacy: 'Datenschutz',
-    imprint: 'Impressum',
     allApps: 'Alle Apps',
     nav_impressum: 'Impressum',
     nav_datenschutz: 'Datenschutz',
-    footer_legal: 'Rechtliches',
-
-    // filter bar
     colorFilter: 'Farbe',
     seasonsTags: 'Saison & Tags',
     clearFilters: 'Filter zurücksetzen',
     wearLabel: 'Getragen',
     wornOnly: 'Getragen',
     unwornOnly: 'Nicht getragen',
-    shown: (n,t)=>`Angezeigt: ${n} von ${t}`,
+    shown: ({ n, t }) =>`Angezeigt: ${n} von ${t}`,
     empty: 'Noch leer. Tippen Sie auf „Artikel hinzufügen“.',
     noFav: 'Noch keine Favoriten.',
     noMatch: 'Nichts gefunden. Setzen Sie die Filter zurück.',
@@ -373,8 +386,11 @@ const I18N = {
     photoGot: 'Foto erhalten, wird verarbeitet',
     processing: 'Foto wird vorbereitet…',
     detecting: 'Kategorie wird erkannt…',
+    authTimeout: 'Google hat nicht innerhalb von 60 Sekunden geantwortet. Prüfe, ob Pop-ups für diese Seite erlaubt sind.',
+    authPopup: 'Das Google-Fenster wurde geschlossen oder blockiert.',
+    accMismatch: ({ email }) => `Bei Google ist ${email} angemeldet.\n\nDie Daten auf diesem Gerät wurden unter einem anderen Google-Konto gespeichert.\n\nOK — diese Daten in das neue Konto hochladen.\nAbbrechen — nichts synchronisieren.`,
     bgSkipped: 'Hintergrund nicht entfernt: das Objekt ließ sich nicht freistellen. Das Foto bleibt unverändert.',
-    suggested: (n,p)=>`Vorschlag: ${n} (${p}%). Sie können es ändern.`,
+    suggested: ({ n, p }) =>`Vorschlag: ${n} (${p}%). Sie können es ändern.`,
     manual: 'Bitte wählen Sie eine Kategorie.',
     replacePhoto: 'Foto ersetzen',
     save: 'Speichern',
@@ -383,7 +399,7 @@ const I18N = {
     deleted: 'Artikel gelöscht',
     confirmDelete: 'Diesen Artikel löschen?',
     dbError: 'Speicher konnte nicht geöffnet werden',
-    openCard: n=>`Öffnen: ${n}`,
+    openCard: ({ n }) =>`Öffnen: ${n}`,
     untitled: 'Ohne Titel',
     addError: 'Fehler beim Hinzufügen: ',
 
@@ -408,7 +424,7 @@ const I18N = {
     saveChanges: 'Änderungen speichern',
     outfitSaved: 'Outfit unter „Meine Outfits“ gespeichert',
     outfitUpdated: 'Outfit aktualisiert',
-    outfitDefault: n=>`Outfit ${n}`,
+    outfitDefault: ({ n }) =>`Outfit ${n}`,
     clearShort: 'Leeren',
     discardChanges: 'Ohne Speichern schließen?',
     seasons: 'Saison',
@@ -434,9 +450,9 @@ const I18N = {
     selectOutfits: 'Outfits auswählen',
     selectAll: 'Alle auswählen',
     deselectAll: 'Auswahl aufheben',
-    deleteSelected: n=>n ? `Löschen (${n})` : 'Löschen',
-    confirmDeleteOutfits: n=>`${n} Outfits löschen?`,
-    outfitsDeleted: n=>`Outfits gelöscht: ${n}`,
+    deleteSelected: ({ n }) =>n ? `Löschen (${n})` : 'Löschen',
+    confirmDeleteOutfits: ({ n }) =>`${n} Outfits löschen?`,
+    outfitsDeleted: ({ n }) =>`Outfits gelöscht: ${n}`,
     deleteOutfit: 'Löschen',
     confirmDeleteOutfit: 'Dieses Outfit löschen?',
     outfitDeleted: 'Outfit gelöscht',
@@ -448,27 +464,23 @@ const I18N = {
     pickEmpty: 'Nichts gefunden',
     pickNone: 'Zuerst Teile zum Schrank hinzufügen',
     pickDone: 'Fertig',
-    inOutfitCount: n=>`Im Outfit: ${n}`,
+    inOutfitCount: ({ n }) =>`Im Outfit: ${n}`,
 
     // google drive
     driveIn: 'Mit Google anmelden',
     syncNow: 'Jetzt synchronisieren',
+    themeTitle: 'Dunkles Design',
     synced: 'Synchronisiert',
-    syncedCount: (p,u)=>`Synchronisiert: erhalten ${p}, gesendet ${u}`,
+    syncDone: ({ pulled, pushed }) =>`Synchronisiert: erhalten ${pulled}, gesendet ${pushed}`,
     syncFail: 'Synchronisierung fehlgeschlagen: ',
-    confirmSignOut: 'Von Google abmelden? Die Daten bleiben auf diesem Gerät.',
-    syncHintLong: 'Klicken zum Synchronisieren. Gedrückt halten, um sich abzumelden.',
     syncing: 'Synchronisierung…',
     noColor: 'Ohne Farbe',
     driveOut: 'Von Google abmelden',
     driveInDone: 'Sie sind bei Google angemeldet',
     driveOutDone: 'Sie wurden von Google abgemeldet',
-    driveNoId: 'Google-Client-ID fehlt',
-    driveNoLib: 'Google-Anmeldebibliothek wurde nicht geladen',
-    driveNeedSignIn: 'Bitte erneut bei Google anmelden',
     welcomeTitle: 'Artikel sichern',
     welcomeText: 'Artikel werden vorerst nur auf diesem Telefon gespeichert. Melden Sie sich mit Google an, damit sie in Ihrem Drive gesichert werden und nicht verloren gehen.',
-    lastSync: when => `Letzte Synchronisierung: ${when}.`,
+    lastSync: ({ when }) => `Letzte Synchronisierung: ${when}.`,
     neverSynced: 'Noch nie synchronisiert.',
     syncHint: 'Melde dich bei Google an, um Änderungen von einem anderen Gerät zu holen.',
     welcomeIn: 'Mit Google anmelden',
@@ -480,37 +492,13 @@ const I18N = {
   },
 };
 
-const STORAGE_KEY = 'wardrobe-lang';
+const i18n = createI18n({ dict, fallback: 'ru' });
 
-let lang = (() => {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (LANGS.includes(stored)) return stored;
-  } catch {}
-  return 'ru';
-})();
-
-export const getLang = () => lang;
-
-export const T = key => I18N[lang][key] ?? I18N.ru[key] ?? key;
-
+export const T = (key, vars) => i18n.t(key, vars);
+export const getLang = () => i18n.lang;
 export function setLang(next) {
-  lang = LANGS.includes(next) ? next : 'ru';
-  try { localStorage.setItem(STORAGE_KEY, lang); } catch {}
-  document.documentElement.lang = lang;
+  i18n.setLang(LANGS.includes(next) ? next : 'ru');
 }
-
-// Fill every element that carries a data-i18n* attribute.
-export function applyStaticTexts(root = document) {
-  root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
-  root.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = T(el.dataset.i18nPh); });
-  root.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
-  root.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = T(el.dataset.i18nTitle); });
-  root.querySelectorAll('[data-i18n-alt]').forEach(el => { el.alt = T(el.dataset.i18nAlt); });
-  root.querySelectorAll('[data-i18n-attr]').forEach(el => {
-    el.dataset.i18nAttr.split(',').forEach(pair => {
-      const parts = pair.split(':');
-      if (parts.length === 2) el.setAttribute(parts[0].trim(), T(parts[1].trim()));
-    });
-  });
-}
+export const applyStaticTexts = (root = document) => i18n.applyStaticTexts(root);
+export const onLangChange = fn => i18n.onChange(fn);
+export default i18n;

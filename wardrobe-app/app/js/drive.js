@@ -1,95 +1,47 @@
 // Google Drive sync for the wardrobe app.
 //
-// This used to be a 190-line copy of the sync engine. It is now a thin adapter:
 // /shared/auth.js owns sign-in, /shared/drive.js owns the Drive protocol, and
-// this file only translates the wardrobe's local store into the portal contract.
-// Same public API as before, so app.js is untouched.
+// /shared/store.js owns the local records — this file only wires them together
+// for the wardrobe and keeps the version map for outfits (one extra file in Drive).
 
 import { createAuth } from '/shared/auth.js';
+import { confirmDialog } from '/shared/ui.js';
 import { createDrive as createPortalDrive } from '/shared/drive.js';
 
-const APP_ID = 'wardrobe-app';       // = /shared Drive folder = /wardrobe-app/
-const ACCOUNT_KEY = 'wardrobe-account';
-const SYNC_KEY = 'wardrobe-last-sync';
-const OPTIN_KEY = 'wardrobe-sync-on';   // '1' only after the user signed in on purpose
 
+// Outfits keep their version map and tombstones in localStorage (they are a
+// small list, not records), so this tiny helper is the only thing left here.
 const ls = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
 };
 
-export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
-  const auth = createAuth({ onChange: () => onChange?.() });
+export function createDrive({ appId, t, toast, db, getStore, onChange, onSignedIn, dropUrl }) {
+  const auth = createAuth({ onChange: () => onChange?.(), t });
 
-  /* The wardrobe's own IndexedDB understands all/putLocal/delLocal. Wrap it into
-     the store shape that /shared/drive.js expects (all / put / merge / meta). */
-  const store = {
-    // Tombstones included on purpose: the sync engine needs to see them to push
-    // deletions to Drive and to keep the remote index entry from resurrecting
-    // the item on the next pull.
-    all: async () => (await db.all()),
-    put: item => db.putLocal(item),
+  // The portal sync engine is created on first use: it needs the store instance,
+  // and the store is only ready after IndexedDB opens.
+  let portal = null;
+  async function engine() {
+    portal ??= createPortalDrive({ appId, getToken: auth.getToken, store: await getStore(), t, toast });
+    return portal;
+  }
 
-    async merge(remote) {
-      const allLocals = await db.all();
-      const locals = allLocals.filter(x => !x.deleted);
-      // includes tombstones: a local deletion must beat a remote copy, otherwise
-      // the pull resurrects everything the user deleted on this very device
-      const byId = new Map(allLocals.map(x => [x.id, x]));
-      const pulled = [];
-      const toPush = [];
-
-      for (const rec of remote) {
-        if (!rec || !rec.id) continue;
-        if (rec.deleted) {
-          // Keep the tombstone locally instead of wiping the row: then this device
-          // also remembers the deletion and cannot resurrect the item later.
-          await db.putLocal({ id: rec.id, deleted: true, updatedAt: rec.updatedAt || Date.now() });
-          dropUrl?.(rec.id);
-          pulled.push(rec.id);
-          continue;
-        }
-        const mine = byId.get(rec.id);
-        if (mine?.deleted) {
-          if ((mine.updatedAt || 0) >= (rec.updatedAt || 0)) { toPush.push(mine); continue; }
-          // remote is genuinely newer -> the item really was restored elsewhere
-        }
-        if (!mine || (rec.updatedAt || 0) > (mine.updatedAt || 0)) {
-          await db.putLocal(rec);
-          dropUrl?.(rec.id);   // blob changed -> drop the cached object URL
-          pulled.push(rec.id);
-        } else if ((mine.updatedAt || 0) > (rec.updatedAt || 0)) {
-          toPush.push(mine);
-        }
-      }
-
-      const remoteIds = new Set(remote.map(x => x.id));
-      for (const mine of locals) if (!remoteIds.has(mine.id)) toPush.push(mine);
-      return { pulled, toPush };
-    },
-
-    async accountId() { return ls.get(ACCOUNT_KEY); },
-    async setAccountId(sub) { ls.set(ACCOUNT_KEY, sub); },
-    async lastSync() { return Number(ls.get(SYNC_KEY) || 0); },
-    async markSynced() { ls.set(SYNC_KEY, String(Date.now())); },
-  };
-
-  const drive = createPortalDrive({ appId: APP_ID, getToken: auth.getToken, store, t, toast });
 
   async function guardAccount(account) {
+    const store = await getStore();
     const sub = account?.sub;
     if (!sub) return true;
     const stored = await store.accountId();
     if (!stored) { await store.setAccountId(sub); return true; }
     if (stored === sub) return true;
 
-    const email = account?.email || sub;
-    const ok = window.confirm(
-      `В Google вошёл аккаунт ${email}.\n\n` +
-      'Данные на этом устройстве были сохранены под другим аккаунтом Google.\n\n' +
-      'OK — загрузить эти данные в новый аккаунт.\n' +
-      'Отмена — ничего не синхронизировать (данные останутся только на устройстве).'
-    );
+    const ok = await confirmDialog({
+      title: t('accTitle'),
+      message: t('accMismatch', { email: account?.email || sub }),
+      confirmText: t('accUpload'),
+      cancelText: t('cancel'),
+    });
     if (ok) { await store.setAccountId(sub); return true; }
     return false;
   }
@@ -102,14 +54,12 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
       toast('Google: ' + e.message, 'error');
       return;
     }
-    ls.set(OPTIN_KEY, '1');   // from now on the session may be restored quietly
     onChange?.();
     if (await guardAccount(res.account)) await onSignedIn?.();
   }
 
   function signOut() {
     auth.signOut();
-    ls.set(OPTIN_KEY, null);
     onChange?.();
   }
 
@@ -118,7 +68,7 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
     const record = { ...item, updatedAt: item.updatedAt || Date.now() };
     // persist updatedAt locally so the next merge compares like with like
     await db.putLocal(record);
-    const saved = await drive.push(record);
+    const saved = await (await engine()).push(record);
     const imgName = saved?.imgName || record.imgName || null;
     // app.js updates its in-memory list from the returned imgName
     if (imgName && imgName !== item.imgName) await db.putLocal({ ...record, imgName });
@@ -127,7 +77,7 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
 
   async function deleteItem(id) {
     if (!auth.getToken()) return;
-    try { await drive.remove(id); } catch (e) { toast('Drive: ' + e.message, 'error'); }
+    try { await (await engine()).remove(id); } catch (e) { toast('Drive: ' + e.message, 'error'); }
   }
 
   /* Outfits: a separate file with per-outfit versions and tombstones.
@@ -180,7 +130,7 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
         ls.set(OUTFIT_IDS, JSON.stringify(nowIds));
         ls.set(OUTFIT_TOMB, JSON.stringify(tombstones));
 
-        await drive.writeJSON('outfits.json', {
+        await (await engine()).writeJSON('outfits.json', {
           schemaVersion: 1,
           updatedAt: now,
           items,
@@ -193,7 +143,7 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
 
   async function readOutfits() {
     if (!auth.getToken()) return null;
-    const remote = await drive.readJSON('outfits.json');
+    const remote = await (await engine()).readJSON('outfits.json');
     if (!remote) return null;
 
     // backwards compatible with the old plain-array file
@@ -231,11 +181,11 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
   async function pull() {
     // Silent no-op here used to look like "synced" while nothing happened.
     if (!auth.getToken()) throw new Error('Google session expired');
-    let res = await drive.sync();
+    let res = await (await engine()).sync();
     if (res?.skipped) {
       // another sync was still running — wait for it and try once more
       await new Promise(r => setTimeout(r, 900));
-      res = await drive.sync();
+      res = await (await engine()).sync();
     }
     if (res?.skipped) throw new Error('Sync is already running, try again');
     return res || { pulled: 0, pushed: 0, downloaded: 0 };
@@ -254,6 +204,6 @@ export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
     pushOutfits,
     readOutfits,
     pull,
-    lastSync: () => store.lastSync(),
+    lastSync: async () => (await getStore()).lastSync(),
   };
 }

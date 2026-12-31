@@ -57,26 +57,38 @@ html{scrollbar-gutter:stable}
 
 /* ---------- footer: one for the whole portal ---------- */
 /* Markup is identical on every page: copyright left, Impressum + Datenschutz right.
-   Pages only point --sf-* at their own palette; geometry lives here once. */
+   Pages only point --sf-* at their own palette; geometry lives here once, so the
+   footer has the SAME height and the SAME width in every app. Apps must not
+   restyle it — one wide bar, aligned with the app's text column. */
 
 .site-foot{
   margin-top:auto;
   border-top:1px solid var(--sf-line, var(--brand-line));
-  padding:2.2rem 0;
-  font-size:.875rem;
+  padding:1.35rem 0;
+  font-size:.8125rem;
+  line-height:1.4;
   color:var(--sf-muted, var(--brand-muted));
 }
-/* The footer inner reuses the page's own container class (.wrap / .brand-wrap),
-   so it can never drift from the text column: same rule, same element. */
-.site-foot-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 1.5rem}
+/* Width: the app column (--p-max) when theme.css is loaded, the brand column
+   (--brand-max) on showcase and legal pages that do not load the app tokens. */
+.site-foot-in{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:.75rem 1.5rem;
+  width:100%;
+  max-width:var(--p-max, var(--brand-max));
+  margin-inline:auto;
+  padding-left:var(--p-pad-x, clamp(1.25rem, 4vw, 2.5rem));
+  padding-right:var(--p-pad-x, clamp(1.25rem, 4vw, 2.5rem));
+}
 .site-foot nav{display:flex;flex-wrap:wrap;align-items:center;gap:1.4rem}
 .site-foot a{color:inherit;text-decoration:none}
 .site-foot a:hover{color:var(--sf-ink, var(--brand-ink))}
 .site-foot a:focus-visible{outline:2px solid var(--sf-focus, var(--brand-coral));outline-offset:3px;border-radius:4px}
 
 @media (max-width:640px){
-  .site-foot{padding:1.1rem 0;font-size:.78rem}
-  .site-foot-in{gap:.35rem 1rem}
+  /* Только интервалы: высота полосы остаётся общей на телефоне и на десктопе,
+     иначе подвалы приложений снова разъедутся. */
+  .site-foot-in{gap:.3rem 1rem}
   .site-foot nav{gap:.9rem}
 }
 @media (prefers-reduced-motion:reduce){

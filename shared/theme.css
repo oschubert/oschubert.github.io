@@ -18,6 +18,11 @@
   --p-danger:#b3261e; --p-ok:#1f7a4d;
   /* geometry */
   --p-radius:12px; --p-radius-lg:18px; --p-gap:16px;
+  /* --p-content — ширина текстовой колонки. Поля живут ВНЕ неё: любая
+     страница и шапка берут --p-max, поэтому их края совпадают до пикселя. */
+  --p-content:1120px;
+  --p-pad-x:clamp(1.25rem, 4vw, 2.5rem);
+  --p-max:calc(var(--p-content) + 2 * var(--p-pad-x));
   --p-font:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --p-header-h:56px;
   --p-shadow:0 1px 2px rgba(0,0,0,.06);
@@ -26,9 +31,9 @@
 
 [data-theme="dark"]{
   color-scheme:dark;
-  --p-bg:#0e0d16; --p-card:#1a1826; --p-elev:#221f30;
-  --p-text:#f2f1f6; --p-muted:#a9a6bb; --p-line:#33314a;
-  --p-hover:#2a2740; --p-focus:#b9b4d6;
+  --p-bg:#0d0d0d; --p-card:#1b1b1b; --p-elev:#242424;
+  --p-text:#f4f4f4; --p-muted:#b0b0b0; --p-line:#3a3a3a;
+  --p-hover:#2a2a2a; --p-focus:#c8c8c8;
   --p-accent-text:#ffffff;
   --p-danger:#ff8a80; --p-ok:#7ddcaa;
   --p-shadow:0 1px 2px rgba(0,0,0,.4);
@@ -37,6 +42,12 @@
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
+/* Страница приложения никогда не скроллится по горизонтали: широкие полосы
+   (дни, сезоны, таблицы) прокручиваются внутри себя. */
+html{overflow-x:hidden;overflow-x:clip}
+img,svg,video,canvas{max-width:100%}
+/* Единый контейнер: шапка, контент и подвал выравниваются по нему. */
+.p-wrap{width:100%;max-width:var(--p-max);margin-inline:auto;padding-left:var(--p-pad-x);padding-right:var(--p-pad-x)}
 body{
   min-height:100vh;display:flex;flex-direction:column;
   font-family:var(--p-font);background:var(--p-bg);color:var(--p-text);
@@ -84,10 +95,14 @@ a{color:inherit;text-decoration:none}
   position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
   z-index:1000;display:inline-flex;align-items:center;gap:8px;
   padding:10px 16px;border-radius:999px;
-  background:var(--p-accent);color:var(--p-accent-text);
+  background:var(--p-elev);color:var(--p-text);
+  border:1px solid var(--p-line);
   font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);
 }
-.p-toast--error{background:var(--p-danger);color:#fff}
+.p-toast--error{background:var(--p-danger);color:#fff;border-color:transparent}
+.p-toast__icon{display:inline-flex;flex:none;color:var(--p-ok)}
+.p-toast--error .p-toast__icon{color:#fff}
+.p-toast__icon svg{width:16px;height:16px;display:block}
 
 /* ---------- modal dialog (rendered by /shared/ui.js) ---------- */
 
@@ -102,29 +117,66 @@ a{color:inherit;text-decoration:none}
 .p-dialog__actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .p-btn--danger{background:var(--p-danger);border-color:var(--p-danger);color:#fff}
 
+/* ---------- welcome dialog (rendered by /shared/ui.js) ---------- */
+/* Одно окно «сохраните свои данные» на весь портал: приложения меняют только текст. */
+
+.p-welcome{max-width:min(92vw,440px)}
+.p-welcome__note{
+  margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--p-muted);
+}
+.p-welcome .p-dialog__text{margin-bottom:0}
+.p-welcome .p-dialog__actions{margin-top:18px}
+.p-welcome .p-btn--primary .p-icon{width:16px;height:16px}
+
 /* ---------- shell header (rendered by /shared/shell.js) ---------- */
 
 .p-shell{
   position:sticky;top:0;z-index:50;
-  display:flex;align-items:center;gap:10px;
-  height:var(--p-header-h);padding:0 12px;
   background:color-mix(in srgb, var(--p-bg) 88%, transparent);
   backdrop-filter:blur(10px);
   border-bottom:1px solid var(--p-line);
 }
+/* Полоса шапки тянется во всю ширину, а ряд внутри неё — по .p-wrap, то есть
+   ровно по краям текстовой колонки приложения (и подвала). */
+.p-shell__inner{
+  display:flex;align-items:center;gap:10px;
+  height:var(--p-header-h);
+  width:100%;max-width:var(--p-max);margin-inline:auto;
+  padding-left:var(--p-pad-x);padding-right:var(--p-pad-x);
+}
 .p-shell__brand{display:flex;align-items:center;gap:8px;min-width:0}
+/* Переход к списку приложений: четыре клетки вместо стрелки «назад». */
+.p-shell__apps{
+  display:flex;align-items:center;justify-content:center;align-self:center;
+  width:38px;height:38px;flex:none;border-radius:10px;
+  border:1px solid var(--p-line);background:var(--p-card);color:var(--p-text);
+  transition:background .15s,border-color .15s;
+}
+.p-shell__brand:hover .p-shell__apps{background:var(--p-hover);border-color:var(--p-muted)}
+.p-shell__brand:focus-visible .p-shell__apps{outline:2px solid var(--p-focus);outline-offset:2px}
 .p-shell__mark{width:28px;height:28px;border-radius:8px;flex:none;display:block}
 .p-shell__title{
   font-size:15px;font-weight:700;margin:0;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;
 }
-.p-shell__spacer{flex:1}
-.p-shell__menu{
-  display:inline-flex;align-items:center;gap:6px;font-size:14px;
-  padding:8px 12px;border-radius:10px;border:1px solid var(--p-line);
+/* Переключатель языка: сегмент-контрол в одну линию с остальными кнопками шапки.
+   Появляется, только если приложение передало langs в PortalShell.mount(). */
+.p-shell__lang{
+  display:inline-flex;align-items:stretch;flex:none;height:38px;
+  border:1px solid var(--p-line);border-radius:10px;overflow:hidden;
   background:var(--p-card);
 }
-.p-shell__menu:hover{background:var(--p-hover)}
+.p-shell__lang button{
+  font:inherit;font-size:12px;font-weight:600;letter-spacing:.03em;
+  padding:0 11px;border:0;background:transparent;color:var(--p-text);cursor:pointer;
+  transition:background .15s;
+}
+.p-shell__lang button + button{border-left:1px solid var(--p-line)}
+.p-shell__lang button:hover{background:var(--p-hover)}
+.p-shell__lang button[aria-pressed="true"]{background:var(--p-accent);color:var(--p-accent-text)}
+.p-shell__lang button:focus-visible{outline:2px solid var(--p-focus);outline-offset:-2px}
+.p-shell__spacer{flex:1}
+.p-shell__inner > .p-btn, .p-shell__inner > .p-icon-btn{height:38px}
 .p-shell--compact .p-shell__title{display:none}
 
 .p-skip{
@@ -133,6 +185,16 @@ a{color:inherit;text-decoration:none}
   padding:10px 14px;border-radius:0 0 10px 0;z-index:200;
 }
 .p-skip:focus{left:0}
+
+/* Телефон: в шапке остаются иконка приложений, язык, вход и тема. Название
+   уходит, текст на кнопке входа скрывается (aria-label остаётся). */
+@media (max-width:560px){
+  .p-shell__title{display:none}
+  .p-shell__inner > .p-btn{padding:0;width:38px;justify-content:center}
+  .p-shell__inner > #pSignIn span{display:none}
+  .p-shell__lang{height:36px}
+  .p-shell__lang button{padding:0 9px;font-size:11px}
+}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}

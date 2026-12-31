@@ -2,7 +2,7 @@
 // - navigations: network first, fall back to the cached launcher when offline
 // - static assets: stale-while-revalidate
 // - never caches Drive API calls or non-GET requests
-const VERSION = 'cu-v17';
+const VERSION = 'cu-v30';
 const SHELL = [
   '/apps/',
   '/apps/launcher.css',
@@ -18,6 +18,12 @@ const SHELL = [
   '/icons/favicon-32.png',
   '/icons/apple-touch-icon-180.png',
   '/shared/fonts/Manrope-VariableFont_wght.ttf',
+  /* apps: the page shell only — их данные и картинки кэшируются по запросу,
+     иначе первый install тянул бы 32 МБ фотографий */
+  '/wardrobe-app/app/',
+  '/recipes-app/',
+  '/recipes-app/app/',
+  '/recipes-app/manifest.webmanifest',
 ];
 
 self.addEventListener('install', e => {

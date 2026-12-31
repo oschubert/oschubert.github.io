@@ -155,6 +155,7 @@ export function createStore({ appId, dbName, version = SCHEMA_VERSION } = {}) {
     del,
     merge,
     clear,
+    purgeTombstones,
     exportJSON,
     importJSON,
     async accountId() { return (await metaGet('accountId')) || null; },

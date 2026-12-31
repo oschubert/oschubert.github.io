@@ -1,0 +1,14 @@
+{
+  "name": "Recipes by day · Creative Universe",
+  "short_name": "Recipes",
+  "description": "620 seasonal recipes planned day by day, with a shopping list and portion scaling.",
+  "start_url": "./app/",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f4f2",
+  "theme_color": "#b5532d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

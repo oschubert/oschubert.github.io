@@ -33,6 +33,17 @@ creative-universe/
 
 ## 2. Контракт shared/
 
+Правила целиком — `docs/CONTRACT.md`: что приложение обязано делать и чего не имеет
+права. Проверяются скриптами, а не памятью:
+
+```bash
+node tools/audit.mjs            # контракт: файлы, языки, shared, темы, ссылки
+node --import ./tools/register-loader.mjs tools/smoke.mjs   # старт в заглушке браузера
+node tools/sync-test.mjs        # два устройства: слияние, надгробия, чужой аккаунт
+```
+
+Аудит возвращает код 1 при нарушении — это то, что стоит гонять перед каждой заливкой.
+
 ### Структура проекта (обязательная)
 
 Каждый проект — два уровня: **витрина** и само **приложение**.
@@ -40,16 +51,29 @@ creative-universe/
 ```
 <name>-app/
 ├── index.html               витрина: описание, гифки, кнопка «открыть»
-├── css/project.css
-├── js/project.js
+├── js/project-data.js       только тексты витрины + список гифок
 ├── img/                     скриншоты и гифки
 ├── icons/                   icon-192, icon-512, apple-touch-icon
 ├── manifest.webmanifest     start_url: "./app/", scope: "./"
 └── app/
     ├── index.html
-    ├── css/styles.css       сначала /shared/theme.css
-    └── js/app.js  js/data.js  js/i18n.js
+    ├── css/styles.css       после /shared/theme.css, только токены и один --p-accent
+    ├── js/app.js            логика, константа APP
+    ├── js/db.js             только если нужна миграция со старого хранилища
+    ├── js/i18n.js           словарь приложения на /shared/i18n.js
+    ├── js/data.js           загрузчик контента (если контент в JSON)
+    ├── data/                контент: menu.json + season-<s>.json
+    └── photos/<season>/     картинки контента
 ```
+
+Разметка и поведение витрины общие: `/shared/project.css` + `/shared/project.js`,
+своё — только `js/project-data.js` (тексты) и `img/` (гифки). Так все страницы
+описания выглядят одинаково и не расходятся. Пока гифок нет, галерея рисует
+плитки-заглушки и ни одного файла не запрашивает.
+
+Контент большого приложения (рецепты) лежит не в скрипте, а в JSON по частям:
+`data/season-<s>.json` по ~260 КБ вместо одного файла на 1,4 МБ. Сначала грузится
+текущий сезон — день рисуется сразу, остальные три догружаются в фоне.
 
 - карточка на лендинге ведёт на `<name>-app/` (витрина, поле `project` в apps.json);
 - плитка в лаунчере и кнопка на витрине ведут на `<name>-app/app/` (поле `path`);
@@ -58,12 +82,49 @@ creative-universe/
 Имена: файлы kebab-case, JS camelCase, константы UPPER_SNAKE, `id` в HTML camelCase,
 CSS-классы kebab-case, токены `--p-*`. Полностью — `docs/STYLEGUIDE.md`.
 
+Новое приложение не пишется с нуля: `tools/template/` — рабочий каркас (витрина,
+приложение, словари с ключами общего слоя, стили, манифест). Скопировать, заменить
+`APP`, добавить запись в `apps.json`, прогнать аудит.
+
+### Переводы: как вызывать `t()`
+
+`/shared/i18n.js` сам разворачивает функции из словаря — вторым аргументом идёт
+объект переменных, а не позиционные значения:
+
+```js
+// словарь
+syncDone: ({ pulled, pushed }) => `Synced: ${pulled} in, ${pushed} out`,
+shopCount: '{n} recipes',
+// вызов
+t('syncDone', { pulled: 3, pushed: 1 });   // "Synced: 3 in, 1 out"
+t('shopCount', { n: 4 });                  // "4 recipes"
+```
+
+Обычные строки с `{n}` тоже работают. `t('нет-такого-ключа')` возвращает сам ключ.
+
+### Данные приложения в IndexedDB
+
+Одна запись — одно решение пользователя, а не «весь список целиком»: иначе
+телефон и ноутбук будут перезаписывать друг друга. Пример рецептов:
+
+```js
+{ id: 'fav-<rid>',  type: 'fav',  rid }              // избранное
+{ id: 'shop-<rid>', type: 'shop', rid }              // рецепт в корзине
+{ id: 'done-<hash>', type: 'done', key }             // продукт куплен (hash — ASCII-id для файла в Drive)
+{ id: 'pref-portions', type: 'pref', key: 'portions', value: 4 }
+```
+
+Выключение — не удаление строки, а `store.del(id)`: получается надгробие, и оно
+уезжает на другие устройства. `updatedAt` и `createdAt` проставляет `store.put`.
+
 ```js
 // app/js/app.js
 import { createAuth } from '/shared/auth.js';
 import { createStore } from '/shared/store.js';
 import { createDrive } from '/shared/drive.js';
 import { createI18n } from '/shared/i18n.js';
+// /shared/ui.js — общий toast/confirmDialog. Гардероб показывает свой toast
+// и нативный confirm; новые приложения берут ui.js.
 import { toast, confirmDialog } from '/shared/ui.js';
 
 export const APP = { id: 'plants-app', title: 'Растения', accent: '#4f9a6a' };
@@ -90,7 +151,9 @@ const drive = createDrive({ appId: APP.id, getToken: auth.getToken, store, t: i1
 ```
 Creative Universe/                 ← одна видимая папка на весь портал
 └── <APP.id>/
-    ├── index.json                 { schemaVersion, updatedAt, accountSub, items: { id: updatedAt } }
+    ├── index.json                 { schemaVersion, updatedAt, accountSub,
+    │                                items: { id: updatedAt },
+    │                                deleted: { id: updatedAt } }
     ├── item-<id>.json             одна запись = один файл, всегда с updatedAt
     ├── img-<id>-<ts>.webp         картинки записи
     └── outfits.json и прочие      доп. файлы через readJSON/writeJSON
@@ -99,10 +162,16 @@ Creative Universe/                 ← одна видимая папка на �
 Правила:
 
 1. Локально — источник правды. Сначала `store.put`, потом `drive.push`.
-2. `updatedAt` обязателен; слияние LWW по нему.
-3. Удаление — надгробие `{ id, deleted: true, updatedAt }`. Иначе запись воскресает.
+2. `updatedAt` обязателен; слияние LWW по нему, отдельно для каждой записи.
+3. Удаление — надгробие `{ id, deleted: true, updatedAt }` **внутри `index.json`**,
+   в карте `deleted`. Отдельных файлов-надгробий нет: папка в Drive остаётся чистой.
+   Файл записи и её картинки при удалении стираются из Drive сразу.
 4. Другой Google-аккаунт на устройстве → не мержить молча, спросить.
-5. `index.json` читается один раз за синк: 300 записей с 5 изменениями ≈ 6–8 запросов вместо 300.
+5. `index.json` читается один раз за синк и кэш живёт ровно один синк:
+   иначе вкладка, открытая с утра, до вечера видит вчерашний Drive.
+6. Картинка перезаливается, если файла нет в текущей папке (`fileMap.has(imgName)`).
+7. Отправляется всё локальное, что новее индекса, включая надгробия (см. раздел 5).
+
 6. Картинка перезаливается, если файла нет в текущей папке (`fileMap.has(imgName)`).
 
 ---
@@ -133,6 +202,8 @@ Creative Universe/                 ← одна видимая папка на �
 ## 5. Сообщения
 
 ```js
+// /shared/ui.js — общий toast/confirmDialog. Гардероб показывает свой toast
+// и нативный confirm; новые приложения берут ui.js.
 import { toast, confirmDialog } from '/shared/ui.js';
 toast('Образ сохранён');
 toast('Drive 429: слишком много запросов', { type: 'error' });
@@ -166,263 +237,57 @@ if (await confirmDialog({ message: 'Удалить образ?', confirmText: '�
 
 ---
 
-## 8. Легаси-адаптер `wardrobe-app/js/drive.js`
+## 8. Контракт синка со `shared/`
 
-**Новым приложениям копировать его НЕ нужно.** Они берут `store` из `shared/store.js`
-и вызывают `drive.push/remove/sync` напрямую — никакого своего `drive.js` в папке.
+**Новым приложениям свой `drive.js` не нужен.** Они берут `store` из `shared/store.js`
+(там уже есть `all / put / merge / purgeTombstones`) и вызывают
+`drive.push / drive.remove / drive.sync` напрямую — никакого своего `drive.js` в папке.
 
-Адаптер существует только потому, что гардероб исторически держит данные в своей
-IndexedDB без `updatedAt`. Он показывает два приёма, которые пригодятся и в других местах:
-версии связанных сущностей (образы) и проверку аккаунта перед синком.
+Адаптер есть только у гардероба: он исторически держит данные в своей IndexedDB.
+Живой пример — `wardrobe-app/app/js/drive.js`, единственный источник правды.
+Форма `store`, которую ждёт `/shared/drive.js`:
+`all / put / merge / accountId / setAccountId / lastSync / markSynced`.
+Ниже правила, которые нельзя нарушить ни в адаптере, ни в `shared/store.js`.
 
-```js
+### Адаптер
 
-// Google Drive sync for the wardrobe app.
-//
-// This used to be a 190-line copy of the sync engine. It is now a thin adapter:
-// /shared/auth.js owns sign-in, /shared/drive.js owns the Drive protocol, and
-// this file only translates the wardrobe's local store into the portal contract.
-// Same public API as before, so app.js is untouched.
+1. `all()` возвращает **и надгробия тоже**. Если их отфильтровать
+   (`.filter(x => !x.deleted)`), движок не узнает об удалении и не отправит его
+   в Drive — так удалённая на ноутбуке вещь навсегда оставалась в папке.
+2. `merge(remote)` — LWW по `updatedAt`. Пришедшее надгробие **сохраняется
+   локально**, а не удаляет строку: иначе устройство «забудет» удаление и
+   воскресит запись при следующем синке.
+3. `merge` по-прежнему возвращает `{ pulled, toPush }` — для совместимости.
+   Что отправлять, решает движок (п. 8).
+4. Смена Google-аккаунта на устройстве — спросить, не мержить молча
+   (`accountSub` в индексе против сохранённого на устройстве).
+5. Никакого текста в коде: сообщения и `confirm` — через `t()` приложения.
 
-import { createAuth } from '/shared/auth.js';
-import { createDrive as createPortalDrive } from '/shared/drive.js';
+### Один синк `/shared/drive.js`
 
-const APP_ID = 'wardrobe-app';       // = /shared Drive folder = /wardrobe-app/
-const ACCOUNT_KEY = 'wardrobe-account';
-const SYNC_KEY = 'wardrobe-last-sync';
+6. Сбрасывает кэш `index.json` и перечитывает его.
+7. Скачивает записи, у которых индекс новее локальной копии, и надгробия из
+   `index.deleted`.
+8. Отправляет всё локальное, что новее индекса, **включая надгробия** —
+   удаление доезжает до Drive даже если локальная копия уже удалена.
+9. Финальный `index.json` собирает из актуального состояния, а не из снимка на
+   старте синка, и вычищает из `items` всё, что помечено удалённым.
 
-const ls = {
-  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
-};
+### Что пригодится в других приложениях
 
-export function createDrive({ t, toast, db, onChange, onSignedIn, dropUrl }) {
-  const auth = createAuth({ onChange: () => onChange?.() });
+- **Версии связанных сущностей.** Образы лежат в localStorage, но со своей
+  картой версий и надгробий: приложение отдаёт весь список, адаптер сам
+  вычисляет, что изменилось. Так связанную сущность можно синкать, не
+  переписывая её хранилище.
+- **Проверка аккаунта перед синком** (`guardAccount`) — один раз на вход.
+- **Срок хранения надгробий (90 дней)** — и локально, и в `index.json`: иначе папка
+  приложения в Drive растёт годами от записей, которых давно нет.
 
-  /* The wardrobe's own IndexedDB understands all/putLocal/delLocal. Wrap it into
-     the store shape that /shared/drive.js expects (all / put / merge / meta). */
-  const store = {
-    all: async () => (await db.all()).filter(x => !x.deleted),
-    put: item => db.putLocal(item),
-
-    async merge(remote) {
-      const locals = (await db.all()).filter(x => !x.deleted);
-      const byId = new Map(locals.map(x => [x.id, x]));
-      const pulled = [];
-      const toPush = [];
-
-      for (const rec of remote) {
-        if (!rec || !rec.id) continue;
-        if (rec.deleted) {
-          await db.delLocal(rec.id);
-          dropUrl?.(rec.id);
-          pulled.push(rec.id);
-          continue;
-        }
-        const mine = byId.get(rec.id);
-        if (!mine || (rec.updatedAt || 0) > (mine.updatedAt || 0)) {
-          await db.putLocal(rec);
-          dropUrl?.(rec.id);   // blob changed -> drop the cached object URL
-          pulled.push(rec.id);
-        } else if ((mine.updatedAt || 0) > (rec.updatedAt || 0)) {
-          toPush.push(mine);
-        }
-      }
-
-      const remoteIds = new Set(remote.map(x => x.id));
-      for (const mine of locals) if (!remoteIds.has(mine.id)) toPush.push(mine);
-      return { pulled, toPush };
-    },
-
-    async accountId() { return ls.get(ACCOUNT_KEY); },
-    async setAccountId(sub) { ls.set(ACCOUNT_KEY, sub); },
-    async lastSync() { return Number(ls.get(SYNC_KEY) || 0); },
-    async markSynced() { ls.set(SYNC_KEY, String(Date.now())); },
-  };
-
-  const drive = createPortalDrive({ appId: APP_ID, getToken: auth.getToken, store, t, toast });
-
-  async function guardAccount(account) {
-    const sub = account?.sub;
-    if (!sub) return true;
-    const stored = await store.accountId();
-    if (!stored) { await store.setAccountId(sub); return true; }
-    if (stored === sub) return true;
-
-    const email = account?.email || sub;
-    const ok = window.confirm(
-      `В Google вошёл аккаунт ${email}.\n\n` +
-      'Данные на этом устройстве были сохранены под другим аккаунтом Google.\n\n' +
-      'OK — загрузить эти данные в новый аккаунт.\n' +
-      'Отмена — ничего не синхронизировать (данные останутся только на устройстве).'
-    );
-    if (ok) { await store.setAccountId(sub); return true; }
-    return false;
-  }
-
-  async function signIn() {
-    let res;
-    try {
-      res = await auth.signIn();
-    } catch (e) {
-      toast('Google: ' + e.message, 'error');
-      return;
-    }
-    onChange?.();
-    if (await guardAccount(res.account)) await onSignedIn?.();
-  }
-
-  function signOut() {
-    auth.signOut();
-    onChange?.();
-  }
-
-  async function pushItem(item) {
-    if (!auth.getToken()) return null;
-    const record = { ...item, updatedAt: item.updatedAt || Date.now() };
-    // persist updatedAt locally so the next merge compares like with like
-    await db.putLocal(record);
-    const saved = await drive.push(record);
-    const imgName = saved?.imgName || record.imgName || null;
-    // app.js updates its in-memory list from the returned imgName
-    if (imgName && imgName !== item.imgName) await db.putLocal({ ...record, imgName });
-    return imgName;
-  }
-
-  async function deleteItem(id) {
-    if (!auth.getToken()) return;
-    try { await drive.remove(id); } catch (e) { toast('Drive: ' + e.message, 'error'); }
-  }
-
-  /* Outfits: a separate file with per-outfit versions and tombstones.
-     app.js keeps them in localStorage and hands over the whole list, so this
-     adapter derives what changed: a changed outfit gets a new updatedAt, an id
-     that disappeared becomes a tombstone. Without that, deleting an outfit on
-     one device resurrects it on the next pull. */
-
-  const OUTFITS = 'wardrobe-outfits';
-  const OUTFIT_STAMP = 'wardrobe-outfit-stamps';      // { id: { ts, sig } }
-  const OUTFIT_IDS = 'wardrobe-outfit-ids';           // last pushed ids
-  const OUTFIT_TOMB = 'wardrobe-outfit-tombstones';   // { id: ts }
-  const TOMB_TTL = 90 * 24 * 60 * 60 * 1000;
-
-  const readLS = (k, fb) => {
-    try { return JSON.parse(ls.get(k) || '') ?? fb; } catch (e) { return fb; }
-  };
-  const sigOf = o => JSON.stringify([o.name ?? '', o.slots ?? null, o.seasons ?? null]);
-
-  let outfitChain = Promise.resolve();
-
-  function pushOutfits(list) {
-    if (!auth.getToken()) return Promise.resolve();
-    outfitChain = outfitChain
-      .then(async () => {
-        const stamps = readLS(OUTFIT_STAMP, {});
-        const tombstones = readLS(OUTFIT_TOMB, {});
-        const prevIds = readLS(OUTFIT_IDS, []);
-        const nowIds = list.map(o => o.id);
-        const now = Date.now();
-
-        const items = list.map(o => {
-          const sig = sigOf(o);
-          const prev = stamps[o.id];
-          const ts = prev && prev.sig === sig ? prev.ts : now;
-          stamps[o.id] = { ts, sig };
-          delete tombstones[o.id];          // it exists again
-          return { ...o, updatedAt: ts };
-        });
-
-        for (const id of prevIds) {
-          if (!nowIds.includes(id)) tombstones[id] = now;
-        }
-        for (const [id, ts] of Object.entries(tombstones)) {
-          if (now - ts > TOMB_TTL) delete tombstones[id];
-        }
-
-        // persist first: a failed upload must not lose the local version stamp
-        ls.set(OUTFIT_STAMP, JSON.stringify(stamps));
-        ls.set(OUTFIT_IDS, JSON.stringify(nowIds));
-        ls.set(OUTFIT_TOMB, JSON.stringify(tombstones));
-
-        await drive.writeJSON('outfits.json', {
-          schemaVersion: 1,
-          updatedAt: now,
-          items,
-          deleted: tombstones,
-        });
-      })
-      .catch(e => toast('Drive: ' + e.message, 'error'));
-    return outfitChain;
-  }
-
-  async function readOutfits() {
-    if (!auth.getToken()) return null;
-    const remote = await drive.readJSON('outfits.json');
-    if (!remote) return null;
-
-    // backwards compatible with the old plain-array file
-    const items = Array.isArray(remote) ? remote : remote.items || [];
-    const deleted = Array.isArray(remote) ? {} : remote.deleted || {};
-
-    const stamps = readLS(OUTFIT_STAMP, {});
-    const tombstones = readLS(OUTFIT_TOMB, {});
-    const local = readLS(OUTFITS, []);
-    const localById = new Map(local.map(o => [o.id, o]));
-    const out = new Map();
-
-    for (const [id, o] of localById) {
-      const stamp = stamps[id]?.ts || 0;
-      if (deleted[id] && deleted[id] >= stamp) { tombstones[id] = deleted[id]; continue; }
-      out.set(id, o);
-    }
-
-    for (const o of items) {
-      if (!o || !o.id) continue;
-      const remoteTs = o.updatedAt || 0;
-      if (deleted[o.id] && deleted[o.id] >= remoteTs) { tombstones[o.id] = deleted[o.id]; continue; }
-      const localTs = stamps[o.id]?.ts || 0;
-      if (!out.has(o.id) || remoteTs > localTs) {
-        out.set(o.id, { ...o, updatedAt: remoteTs });
-        stamps[o.id] = { ts: remoteTs, sig: sigOf(o) };
-      }
-    }
-
-    ls.set(OUTFIT_STAMP, JSON.stringify(stamps));
-    ls.set(OUTFIT_TOMB, JSON.stringify(tombstones));
-    return Array.from(out.values());
-  }
-
-  async function pull() {
-    if (!auth.getToken()) return;
-    await drive.sync();
-  }
-
-  // Restore the session quietly on load so the first tap is not needed and the
-  // data is fresh. Toast is expected here: it comes from onSignedIn in app.js.
-  if (auth.account()) {
-    setTimeout(async () => {
-      const ok = await auth.trySilentSignIn();
-      if (ok) { onChange?.(); await onSignedIn?.(); }
-    }, 400);
-  }
-
-  return {
-    signIn,
-    signOut,
-    signedIn: () => auth.state().signedIn,
-    pushItem,
-    deleteItem,
-    pushOutfits,
-    readOutfits,
-    pull,
-  };
-}
-```
 
 ---
 
 ## 9. Открытые вопросы
 
-- Кнопка «скачать мои данные» — есть `store.exportJSON()`, интерфейса в гардеробе пока нет.
-- Диалог смены аккаунта в гардеробе — `window.confirm`; в новых приложениях делать нормальный.
 - Механизма миграций нет, только маркер `schemaVersion` — появится, когда формат реально изменится.
+- Витрины приложений пока без скриншотов: `/shared/project.js` рисует плитки-заглушки,
+  пока в `<app>/js/project-data.js` пустой список `MEDIA`.

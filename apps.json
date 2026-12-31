@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28",
+  "updatedAt": "2026-05-27",
   "apps": [
     {
       "id": "wardrobe-app",
@@ -32,10 +32,11 @@
     },
     {
       "id": "recipes-app",
-      "path": "/recipes-app/",
-      "status": "soon",
-      "icon": "pot",
-      "accent": "#c8622d",
+      "path": "/recipes-app/app/",
+      "status": "live",
+      "project": "/recipes-app/",
+      "icon": "chef",
+      "accent": "#b5532d",
       "kind": {
         "en": "App",
         "de": "App",

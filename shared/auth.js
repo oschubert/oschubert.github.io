@@ -47,7 +47,14 @@ function waitForGis(timeout = 8000) {
   });
 }
 
-export function createAuth({ clientId = PORTAL_CLIENT_ID, scope = PORTAL_SCOPE, onChange, onError } = {}) {
+export function createAuth({ clientId = PORTAL_CLIENT_ID, scope = PORTAL_SCOPE, onChange, onError, t } = {}) {
+  // Shared code must not hardcode a language: the app hands in its own t().
+  const tr = (key, fallback) => {
+    try {
+      const v = typeof t === 'function' ? t(key) : null;
+      return typeof v === 'string' && v !== key ? v : fallback;
+    } catch (e) { return fallback; }
+  };
   let token = null;
   let tokenExpiresAt = 0;
   let account = readAccount();
@@ -97,7 +104,8 @@ export function createAuth({ clientId = PORTAL_CLIENT_ID, scope = PORTAL_SCOPE, 
         // If the popup is blocked the GIS callback never fires and the button
         // looks dead. Fail loudly instead of hanging forever.
         const timer = setTimeout(() => {
-          reject(new AuthError('timeout', 'Google не ответил за 60 секунд. Проверь блокировку всплывающих окон для этого сайта.'));
+          reject(new AuthError('timeout', tr('authTimeout',
+            'Google did not respond within 60 seconds. Check that pop-ups are allowed for this site.')));
         }, 60000);
         const done = fn => value => { clearTimeout(timer); fn(value); };
 
@@ -112,7 +120,8 @@ export function createAuth({ clientId = PORTAL_CLIENT_ID, scope = PORTAL_SCOPE, 
           resolve(token);
         });
         tc.error_callback = done(err => {
-          reject(new AuthError(err?.type || 'popup_failed', err?.message || 'Окно Google закрылось или было заблокировано.'));
+          reject(new AuthError(err?.type || 'popup_failed',
+              err?.message || tr('authPopup', 'The Google window was closed or blocked.')));
         });
         try {
           tc.requestAccessToken({ prompt });

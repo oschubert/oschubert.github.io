@@ -34,7 +34,14 @@ export class AccountMismatchError extends DriveError {
   }
 }
 
-export function createDrive({ appId, getToken, store, t = k => k, toast, rootName = DEFAULT_ROOT, onChange } = {}) {
+// Надгробия живут ограниченное время: без срока index.json растёт годами, и
+// папка приложения в Drive пухнет от записей, которых уже нет.
+const TOMBSTONE_TTL = 90 * 24 * 60 * 60 * 1000;   // 90 дней
+
+export function createDrive({
+  appId, getToken, store, t = k => k, toast, rootName = DEFAULT_ROOT, onChange,
+  tombstoneTtl = TOMBSTONE_TTL,
+} = {}) {
   if (!appId) throw new Error('createDrive: appId is required');
   let appFolderId = null;
   let fileMap = null;      // name -> { id }
@@ -317,6 +324,12 @@ export function createDrive({ appId, getToken, store, t = k => k, toast, rootNam
         pushed += 1;
       }
 
+      // Надгробия старше срока хранения убираем и локально, и из индекса: сама
+      // запись в Drive уже удалена в момент удаления, остаётся только строчка.
+      const ttl = Number.isFinite(tombstoneTtl) && tombstoneTtl > 0 ? tombstoneTtl : TOMBSTONE_TTL;
+      const cutoff = Date.now() - ttl;
+      await store?.purgeTombstones?.(ttl);
+
       // Build the final index from the live copy (push/remove already updated
       // it), never from the snapshot taken at the start of this sync: otherwise
       // a line of an item deleted here would be written back into index.json.
@@ -332,6 +345,9 @@ export function createDrive({ appId, getToken, store, t = k => k, toast, rootNam
         }
         if (finalDeleted[item.id] && finalDeleted[item.id] >= ts) { delete finalIndex[item.id]; continue; }
         finalIndex[item.id] = Math.max(finalIndex[item.id] || 0, ts);
+      }
+      for (const [id, ts] of Object.entries(finalDeleted)) {
+        if (!(ts > cutoff)) delete finalDeleted[id];
       }
       await writeIndex(finalIndex, localAccount || remote?.accountSub, finalDeleted);
       await store?.markSynced?.();

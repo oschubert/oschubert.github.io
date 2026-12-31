@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Template app</title>
+<meta name="description" content="One sentence about the app.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="/shared/theme.css">
+<link rel="stylesheet" href="/shared/brand.css">
+<link rel="stylesheet" href="css/styles.css?v=1">
+<link rel="icon" href="/icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+<script src="/shared/shell.js" defer></script>
+</head>
+<body>
+<main class="p-wrap" id="app">
+  <h2 class="h2" data-i18n="listTitle">Items</h2>
+  <p class="muted" id="empty" data-i18n="empty">Nothing here yet.</p>
+  <ul class="list" id="list"></ul>
+  <form class="row" id="form">
+    <input id="field" type="text" autocomplete="off" data-i18n-aria="fieldLabel" aria-label="Item">
+    <button class="p-btn p-btn--primary" type="submit" data-i18n="add">Add</button>
+  </form>
+</main>
+
+<footer class="site-foot">
+  <div class="site-foot-in">
+    <div>© <span id="year"></span> Olga Schubert</div>
+    <nav aria-label="Legal" data-i18n-attr="aria-label:footer_legal">
+      <a href="/impressum.html" data-i18n="nav_impressum">Impressum</a>
+      <a href="/datenschutz.html" data-i18n="nav_datenschutz">Datenschutz</a>
+    </nav>
+  </div>
+</footer>
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>

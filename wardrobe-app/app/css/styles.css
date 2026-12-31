@@ -9,45 +9,39 @@
    Everything is driven by the tokens below; the only hard-coded colours are the
    semantic on/off states of the favourite / add-to-outfit / worn buttons. */
 
-/* ---------- fonts ---------- */
-
-@font-face{font-family:'Manrope';src:url('/shared/fonts/Manrope-VariableFont_wght.ttf') format('truetype');font-weight:200 800;font-style:normal;font-display:swap}
+/* Шрифт и палитра — из /shared/theme.css, здесь их дублировать нельзя. */
 
 /* ---------- design tokens ---------- */
 
+/* Палитра приходит из /shared/theme.css: светлая, тёмная, контраст и фокус.
+   Здесь только старые имена этого файла, переложенные на токены --p-*, чтобы
+   не переписывать двести правил ниже. Свой цвет у приложения один: акцент. */
 :root{
-  --bg:#f4f4f2;--card:#ffffff;--text:#111111;--muted:#6f6f6f;--line:#e3e3e0;
-  --accent:#111111;--accent-text:#ffffff;--hover:#ececea;--focus:#111111;
-  --danger:#b3261e;--thumb-bg:#ffffff;--tb-h:42px;
+  --bg: var(--p-bg); --card: var(--p-card); --text: var(--p-text); --muted: var(--p-muted);
+  --line: var(--p-line); --hover: var(--p-hover); --focus: var(--p-focus);
+  --danger: var(--p-danger); --accent: var(--p-accent); --accent-text: var(--p-accent-text);
+  --thumb-bg: var(--p-card); --tb-h:42px;
+  --p-accent: #111111; --p-accent-text: #ffffff;
 }
-[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#0b0b0b;--card:#1f1f1f;--text:#f5f5f5;--muted:#b4b4b4;--line:#4a4a4a;
-  --accent:#262626;--accent-text:#e6e6e6;--hover:#3a3a3a;--danger:#ff8a80;--focus:#9a9a9a;--thumb-bg:#161616;
-}
+
+/* Тёмная тема: чёрный акцент на чёрном фоне не виден, поэтому акцент один и
+   тот же по смыслу, но инвертирован. Больше приложению менять нечего. */
+[data-theme="dark"]{ --p-accent: #f2f2f2; --p-accent-text: #141414; }
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 .mob-only{display:none!important}
 html,body{margin:0}
-body{min-height:100vh;display:flex;flex-direction:column;font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+body{min-height:100vh;display:flex;flex-direction:column;font-family:var(--p-font),-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
 .offscreen{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;left:0;top:0}
 
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:10px;transition:background .15s;display:inline-flex;align-items:center;gap:6px;font-size:14px}
 button:hover{background:var(--hover)}
 button:disabled{opacity:.5;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,.card:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-[data-theme="dark"] button{border-color:#4a4a4a}
-[data-theme="dark"] dialog button:not(.primary):not(.chip):not(.tab):not(.dlg-x){background:#2c2c2c;border-color:#5a5a5a}
-[data-theme="dark"] dialog button:not(.primary):not(.chip):not(.tab):not(.dlg-x):hover{background:#3d3d3d}
 
 .primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 .primary:hover{background:var(--accent);opacity:.9}
-[data-theme="dark"] .primary{background:#ececec;color:#111111;border-color:#ececec}
-[data-theme="dark"] .primary:hover{background:#ffffff;opacity:1}
-[data-theme="dark"] .primary:disabled{background:#3a3a3a;color:#9a9a9a;border-color:#3a3a3a;opacity:1}
-[data-theme="dark"] #welcomeDlg .primary{border-color:#5a5a5a}
-#welcomeIn:focus{outline:2px solid var(--focus);outline-offset:2px}
 
 .danger{color:var(--danger)}
 .icon{width:18px;height:18px;flex:none}
@@ -62,18 +56,13 @@ label input,label select{margin-top:4px}
 
 /* ---------- app header ---------- */
 
-.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px max(20px,calc((100% - 1120px) / 2 + clamp(1.25rem,4vw,2.5rem)));background:var(--card);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px}
-.brand .logo{width:28px;height:28px;flex:none;color:var(--text)}
-.logo .mark{fill:currentColor}
-.top h1{font-size:18px;margin:0;font-weight:500;letter-spacing:.02em}
-.top .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0;padding:7px 10px;font-size:13px;background:var(--card)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-text)}
-[data-theme="dark"] .seg button[aria-pressed="true"]{background:#3d3d3d;color:#ffffff;border-color:#7a7a7a}
 
-.main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:16px clamp(1.25rem,4vw,2.5rem)}
+/* Ширина и поля — общие токены: колонка контента совпадает с шапкой и подвалом.
+   --p-max = --p-content + поля с обеих сторон. */
+.main{flex:1;width:100%;max-width:var(--p-max);margin:0 auto;padding:16px var(--p-pad-x)}
 .layout{display:grid;grid-template-columns:1fr;gap:20px}
 .layout.outfit-on{grid-template-columns:1fr 280px}
 
@@ -85,7 +74,6 @@ label input,label select{margin-top:4px}
 .toolbar input,.toolbar button{height:var(--tb-h);box-sizing:border-box}
 #btnFilters{width:var(--tb-h);flex:0 0 var(--tb-h);padding:0}
 .toolbar button[aria-pressed="true"],.toolbar button[aria-expanded="true"]{background:#111111;color:#ffffff;border-color:#111111}
-[data-theme="dark"] .toolbar button[aria-pressed="true"],[data-theme="dark"] .toolbar button[aria-expanded="true"]{background:#ececec;color:#111111;border-color:#ececec}
 .view-title{font-size:18px;font-weight:600;margin:14px 0 6px}
 
 /* ---------- category tabs ---------- */
@@ -107,18 +95,20 @@ label input,label select{margin-top:4px}
 .frow .seg{justify-self:start}
 .flabel{font-size:12px;letter-spacing:.02em;color:var(--muted)}
 .fcolors{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0;background-clip:content-box;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(128,128,128,.45)}
-.swatch[style*="conic"],.cdot[style*="conic"]{box-shadow:none;background-clip:border-box;border:0}
+/* Кружки цвета: одинаковый диаметр у всех — цветного, белого и «без цвета».
+   Раньше белый и «без цвета» читались мельче: рамка была прозрачной, а заливка
+   обрезалась по content-box, поэтому видимый круг выходил на 4px меньше. */
+.swatch{width:26px;height:26px;border-radius:50%;border:0;padding:0;box-sizing:border-box;
+  background-clip:border-box;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(128,128,128,.45)}
+.swatch[style*="conic"],.cdot[style*="conic"]{box-shadow:none}
 .swatch[aria-pressed="true"]{border-color:var(--text);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}
-[data-theme="dark"] .swatch[aria-pressed="true"]{border-color:#7a7a7a;box-shadow:0 0 0 2px var(--card),0 0 0 4px #f5f5f5}
+[data-theme="dark"] .swatch[aria-pressed="true"]{border-color:#8a8a8a;box-shadow:0 0 0 2px var(--card),0 0 0 4px #f2f2f2}
 .field{margin:12px 0}
 .field .flabel{display:block;margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap}
 .chip svg{width:14px;height:14px;margin-right:4px;flex:none}
 .chip.active{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
-[data-theme="dark"] .chip.active{background:#ececec;color:#111111;border-color:#ececec}
-[data-theme="dark"] .chip.active:hover{background:#ffffff}
 .link{border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:13px}
 .none{font-size:13px;color:var(--muted)}
 
@@ -204,14 +194,13 @@ label input,label select{margin-top:4px}
 .del-btn svg{width:18px;height:18px;display:block}
 body.saved-view #tabs,body.saved-view #subtabs,body.saved-view #count,body.fav-view #tabs,body.fav-view #subtabs{display:none!important}
 
-/* footer: geometry from .site-foot in /shared/brand.css, compact inside the app shell */
+/* footer: только палитра. Геометрию задаёт .site-foot в /shared/brand.css —
+   один подвал на весь портал, одной высоты и одной ширины во всех приложениях. */
 :root{
   --sf-line:var(--line);
   --sf-muted:var(--muted);
   --sf-ink:var(--text);
 }
-.site-foot{padding:14px 0;font-size:.8125rem;background:var(--card)}
-.site-foot-in{max-width:1120px;margin-inline:auto;padding-inline:clamp(1.25rem,4vw,2.5rem)}
 
 
 /* ---------- dialogs ---------- */
@@ -220,8 +209,6 @@ dialog{width:min(720px,94vw);border:0;border-radius:14px;padding:22px;color:var(
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{margin:0 0 12px;font-size:18px}
 body:has(dialog[open]){overflow:hidden}
-.confirm{width:min(380px,92vw)}
-.confirm-text{margin:0 0 6px;font-size:15px}
 .dlg-actions{display:flex;gap:8px;align-items:center;margin-top:16px}
 .spacer{flex:1}
 .dlg-x{position:absolute;top:4px;right:4px;width:32px;height:32px;padding:0;justify-content:center;border-radius:50%;background:transparent;border-color:transparent;color:var(--muted)}
@@ -241,11 +228,6 @@ body:has(dialog[open]){overflow:hidden}
 .pv-edit svg{width:18px;height:18px;display:block}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.drive-btn{background:#3b7dd8;color:#fff;border-color:#3b7dd8;font-weight:600}
-.drive-btn:hover{background:#2f6bc2}
-.drive-btn.is-on{background:var(--card);color:var(--text);border-color:var(--line)}
-.drive-btn.is-on:hover{background:var(--hover)}
-.drive-btn svg{width:16px;height:16px;flex:none}
 
 #form label{position:relative;display:block;border:1px solid var(--line);border-radius:10px;padding:14px 12px 2px;margin:16px 0 0;font-size:15px;transition:border-color .15s}
 #form label:focus-within{border-color:var(--text)}
@@ -263,8 +245,6 @@ body:has(dialog[open]){overflow:hidden}
 .combo-btn{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;justify-content:center;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px}
 .combo-btn:hover{background:var(--hover);color:var(--text)}
 .combo-btn svg{width:16px;height:16px}
-[data-theme="dark"] .combo-btn{background:#2c2c2c}
-[data-theme="dark"] .combo-btn:hover{background:#3d3d3d}
 #catClear{right:40px}
 #catToggle{right:4px}
 .cat-list{position:absolute;left:0;right:0;top:calc(100% + 6px);max-height:260px;overflow:auto;margin:0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:10px;z-index:30;box-shadow:0 8px 22px rgba(0,0,0,.35)}
@@ -276,10 +256,6 @@ body:has(dialog[open]){overflow:hidden}
 
 /* ---------- toast ---------- */
 
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111111;color:#ffffff;padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:30}
-.toast.toast-error{background:#c62828}
-.toast.toast-ok{display:flex;align-items:center;gap:8px}
-.toast-ok svg{width:18px;height:18px;flex:none;color:#4caf50}
 
 /* ---------- pointer, motion, small screens ---------- */
 
@@ -292,17 +268,9 @@ body:has(dialog[open]){overflow:hidden}
 }
 
 @media (max-width:760px){
-  .main{padding:0 12px calc(52px + 96px)}
-  .stickybar{position:sticky;top:0;z-index:15;background:var(--bg);margin:0 -12px;padding:8px 12px 0}
-  .top{position:static;display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px 12px}
-  .top .actions{display:contents}
-  .top .brand{grid-column:1;grid-row:1;min-width:0}
-  .top .seg{grid-column:2;grid-row:1;height:40px}
+  .main{padding:0 var(--p-pad-x) calc(96px)}
+  .stickybar{background:var(--bg);margin:0 calc(-1 * var(--p-pad-x));padding:8px var(--p-pad-x) 0}
   .seg button{padding:5px 8px;font-size:12px}
-  .top .seg button{height:100%;padding:0 10px}
-  #btnTheme{grid-column:3;grid-row:1;width:40px;height:40px;padding:0;justify-content:center}
-  #btnDrive{grid-column:1 / -1;grid-row:2;width:100%;height:42px;justify-content:center;font-size:15px;margin:0}
-  #btnDriveOut{grid-column:1 / -1;grid-row:3;width:100%;height:42px;justify-content:center;font-size:15px;margin:0}
   .tb-txt{display:none}
   .mob-only{display:inline-flex!important}
   #fbar{display:none}
@@ -330,7 +298,7 @@ body:has(dialog[open]){overflow:hidden}
   #btnAdd{order:4}
 
   aside#outfit{position:fixed;top:auto;z-index:20;margin:0}
-  aside#outfit:not(.open){left:auto;right:12px;bottom:62px;width:auto;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:none;overflow:hidden}
+  aside#outfit:not(.open){left:auto;right:12px;bottom:16px;width:auto;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:none;overflow:hidden}
   aside#outfit:not(.open) .outfit-head{width:auto;height:42px;gap:10px;padding:0;font-size:15px;justify-content:space-between}
   aside#outfit:not(.open) #outfitClose{display:none!important}
   aside#outfit.open{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(92vw,420px);height:auto;max-height:78vh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}
@@ -345,10 +313,6 @@ body:has(dialog[open]){overflow:hidden}
   aside#outfit .thumb-pic img{width:40px;height:50px}
   aside#outfit .thumb-x{width:20px;height:20px}
   aside#outfit .board-row{padding:4px 0}
-
-  .site-foot{position:fixed;left:0;right:0;bottom:0;z-index:19;margin:0;height:52px;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;font-size:12px}
-  .toast{bottom:116px}
-  .site-foot-in{max-width:none;padding-inline:0;flex-wrap:nowrap;gap:12px}
 
   html.pop-lock,html.pop-lock body{overflow:hidden}
 }
@@ -403,7 +367,6 @@ aside#outfit.pop .outfit-actions{display:grid}
 .pick-tile[aria-pressed="true"]{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
 .pick-tile[aria-pressed="true"] .pick-check{display:grid}
 .pick-empty{text-align:center;color:var(--muted);padding:34px 10px;margin:0;font-size:14px}
-[data-theme="dark"] dialog .pick-tile[aria-pressed="true"]{border-color:#ffffff;box-shadow:inset 0 0 0 1px #ffffff}
 
 /* ==========================================================================
    Saved outfits: header, selection mode, cards
@@ -420,7 +383,6 @@ aside#outfit.pop .outfit-actions{display:grid}
 #btnSelectOutfits svg{width:20px;height:20px}
 #btnSelectOutfits[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 #btnSelectOutfits[aria-pressed="true"]:hover{background:var(--accent);opacity:.9}
-[data-theme="dark"] #btnSelectOutfits[aria-pressed="true"]{background:#ececec;color:#111111;border-color:#ececec}
 
 .selbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sel-all{font-size:13px;padding:7px 11px;gap:6px;background:var(--card);font-weight:400}
@@ -431,7 +393,6 @@ aside#outfit.pop .outfit-actions{display:grid}
 .del-sel:disabled{opacity:.45;cursor:not-allowed}
 .del-sel svg{width:15px;height:15px;flex:none}
 .del-sel span{white-space:nowrap}
-[data-theme="dark"] .del-sel{color:#111111}
 
 .saved-head h3{flex:1}
 .sel-check{width:22px;height:22px;flex:none;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;color:transparent;background:var(--card)}
@@ -516,8 +477,7 @@ img.no-photo{background:var(--hover);opacity:.5}
   color:var(--danger);font-size:13px;line-height:1.35;
 }
 
-/* Sync info in the welcome dialog. */
-.dlg-note{margin:12px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
+
 
 /* Sync status: full-screen veil with a centred pill, so it is visible without
    scrolling no matter how long the list is. */
@@ -541,4 +501,4 @@ body.is-syncing .grid{opacity:.35;pointer-events:none;transition:opacity .2s}
   box-shadow:inset 0 0 0 1px rgba(128,128,128,.45);
 }
 .swatch-none svg{width:15px;height:15px;display:block}
-.swatch-none[aria-pressed="true"]{color:var(--text)}
+.swatch-none[aria-pressed="true"]{color:var(--text);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}

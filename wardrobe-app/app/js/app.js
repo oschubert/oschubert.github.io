@@ -3,10 +3,16 @@
 // Layout: inline icons -> local store -> filters -> cards -> outfit editor ->
 // item picker -> saved outfits -> item dialog -> Drive wiring -> handlers -> boot.
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=71';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=71';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=71';
-import { createDrive } from './drive.js?v=71';
+// Identity of the app: the folder name, the Drive folder and the launcher tile.
+const APP = { id: 'wardrobe-app', title: 'Wardrobe', accent: '#111111' };
+
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=83';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=83';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=83';
+import { createDrive } from './drive.js?v=83';
+import { toast as portalToast, confirmDialog, welcomeDialog } from '/shared/ui.js';
+import { openWardrobeDB } from './db.js?v=83';
+import { syncSummary } from '/shared/errors.js';
 
 const iconNode = svg => {
   const t = document.createElement('template');
@@ -52,39 +58,35 @@ const TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const WORN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const PENCIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 
-/* ---------- local store (IndexedDB) ---------- */
+/* ---------- local store ---------- */
 
+// Everything lives in /shared/store.js (see js/db.js for the one-time migration
+// away from the wardrobe's own database). The methods below keep their old
+// names because the rest of the app was written against them.
 const DB = (() => {
-  let p = null;
-  const open = () => p ??= new Promise((res, rej) => {
-    const r = indexedDB.open('wardrobe', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath:'id' });
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  });
-  const run = async (mode, fn) => {
-    const db = await open();
-    return new Promise((res, rej) => {
-      const tx = db.transaction('items', mode);
-      const req = fn(tx.objectStore('items'));
-      tx.oncomplete = () => res(req?.result);
-      tx.onerror = tx.onabort = () => rej(tx.error);
-    });
-  };
+  let opening = null;
+  const ready = () => opening ??= openWardrobeDB();
   return {
-    all: () => run('readonly', s => s.getAll()),
-    putLocal: item => run('readwrite', s => s.put(item)),
-    put: async item => { await run('readwrite', s => s.put(item)); pushToDrive(item); },
-    delLocal: id => run('readwrite', s => s.delete(id)),
-    // Keep a tombstone instead of wiping the record: otherwise the next Drive
-    // pull finds nothing locally and treats the remote copy as new — the item
-    // the user just deleted comes back, even on the same phone.
+    ready,
+    store: () => opening,
+    all: async () => (await ready()).all(),
+    putLocal: async item => (await ready()).put(item),
+    put: async item => {
+      const saved = await (await ready()).put(item);
+      pushToDrive(saved);
+      return saved;
+    },
+    delLocal: async id => (await ready()).del(id),
+    // Deletion is a tombstone, never a wiped row: a device that only sees the
+    // absence would treat the Drive copy as new and bring the item back.
     del: async id => {
-      // The tombstone must be newer than the record it replaces, otherwise a
-      // device whose clock runs ahead keeps its local copy and the item survives.
-      const old = await run('readonly', s => s.get(id));
-      const stamp = Math.max(Date.now(), (old?.updatedAt || 0) + 1);
-      await run('readwrite', s => s.put({ id, deleted: true, updatedAt: stamp }));
+      const store = await ready();
+      const old = await store.get(id);
+      const tomb = await store.del(id);
+      // Clock skew: the tombstone has to be newer than the record it replaces.
+      if (old && (tomb.updatedAt || 0) <= (old.updatedAt || 0)) {
+        await store.put({ id, deleted: true, updatedAt: (old.updatedAt || 0) + 1 });
+      }
       drive.deleteItem(id);
     },
   };
@@ -117,26 +119,21 @@ const dropUrl = id => { if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); u
 const itemById = id => items.find(x => x.id === id);
 
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// One toast for the whole portal: appearance, role and timing live in /shared/ui.js.
 function toast(msg, type = 'ok') {
-  document.querySelectorAll('.toast:not(.toast-error)').forEach(t => t.remove());
-  const el = document.createElement('div');
-  el.className = 'toast' + (type === 'error' ? ' toast-error' : ' toast-ok');
-  el.setAttribute('role', 'status');
-  if (type !== 'error') el.insertAdjacentHTML('beforeend', CHECK_SVG);
-  const span = document.createElement('span');
-  span.textContent = msg;
-  el.append(span);
-  document.body.append(el);
-  setTimeout(() => el.remove(), 2600);
+  portalToast(msg, { type });
 }
 
+// Язык живёт в общей шапке: она рисует EN/DE/RU, приложение только отвечает
+// на portal:lang и подсвечивает выбранное.
 function applyLangChrome() {
   document.title = T('appName');
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === getLang())));
+  window.PortalShell?.setLang?.(getLang());
 }
 
 function setLang(next) {
   setLangData(next);
+  paintShellLabels();
   applyStaticTexts();
   applyLangChrome();
   buildCategoryIndex();
@@ -145,19 +142,15 @@ function setLang(next) {
   render();
 }
 
-/* ---------- language and theme ---------- */
+/* ---------- язык ---------- */
 
-let dark = true;
-try { const saved = localStorage.getItem('wardrobe-theme'); if (saved) dark = saved === 'dark'; } catch {}
-function applyTheme() {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+// Светлая и тёмная тема — не забота приложения: их ведёт /shared/shell.js
+// через [data-theme] и хранит выбор сам.
+function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = dark ? '#0e0e0e' : '#f4f4f2';
-  $('iconMoon').hidden = dark;
-  $('iconSun').hidden = !dark;
-  const label = T(dark ? 'themeLight' : 'themeDark');
-  $('btnTheme').setAttribute('aria-label', label);
-  $('btnTheme').title = label;
+  if (!meta) return;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  meta.content = dark ? '#0e0d16' : '#f4f4f2';
 }
 
 function tab(label, active, onClick, cls = 'tab') {
@@ -357,7 +350,7 @@ function render() {
       ? T('empty')
       : (filters.fav ? T('noFav') : T('noMatch'));
   }
-  $('count').textContent = T('shown')(list.length, items.length);
+  $('count').textContent = T('shown', { n: list.length, t: items.length });
 
   for (const it of list) {
     const name = it.name || T('untitled');
@@ -365,7 +358,7 @@ function render() {
     card.className = 'card' + (inOutfit(it.id) ? ' in-outfit' : '');
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
-    card.setAttribute('aria-label', T('openCard')(name));
+    card.setAttribute('aria-label', T('openCard', { n: name }));
 
     const pic = document.createElement('div');
     pic.className = 'pic';
@@ -464,16 +457,14 @@ function closeOutfitPop() {
   document.documentElement.classList.remove('pop-lock');
 }
 
-function ask(msg) {
-  return new Promise(res => {
-    const d = $('confirmDlg');
-    $('confirmText').textContent = msg;
-    let answered = false;
-    const done = v => { if (answered) return; answered = true; d.close(); res(v); };
-    $('btnConfirmYes').onclick = () => done(true);
-    $('btnConfirmNo').onclick = () => done(false);
-    d.onclose = () => done(false);
-    d.showModal();
+// One dialog for the whole portal: focus trap, Escape and ARIA come from
+// /shared/ui.js instead of a hand-written <dialog>.
+function ask(msg, { danger = false } = {}) {
+  return confirmDialog({
+    message: msg,
+    confirmText: T('yes'),
+    cancelText: T('no'),
+    danger,
   });
 }
 
@@ -505,7 +496,7 @@ function renderSelBar(shown) {
   allBtn.innerHTML = (all ? CHECKBOX_ON_SVG : CHECKBOX_SVG) + `<span>${allLabel}</span>`;
   allBtn.setAttribute('aria-label', allLabel);
   allBtn.setAttribute('aria-pressed', String(all));
-  const delLabel = T('deleteSelected')(selOutfits.size);
+  const delLabel = T('deleteSelected', { n: selOutfits.size });
   const del = $('btnSelDelete');
   del.disabled = selOutfits.size === 0;
   del.innerHTML = TRASH_SVG + `<span>${delLabel}</span>`;
@@ -587,7 +578,7 @@ function renderSaved() {
       del.setAttribute('aria-label', T('deleteOutfit'));
       del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
       del.onclick = async () => {
-        if (!(await ask(T('confirmDeleteOutfit')))) return;
+        if (!(await ask(T('confirmDeleteOutfit'), { danger: true }))) return;
         savedOutfits = savedOutfits.filter(x => x !== o);
         saveOutfits();
         if (editingId === o.id) { editingId = null; for (const sc of SLOTS) outfit[sc] = []; }
@@ -737,7 +728,7 @@ function buildPickGroups() {
 }
 
 function updatePickCount() {
-  $('pickCount').textContent = T('inOutfitCount')(SLOTS.reduce((n, s) => n + outfit[s].length, 0));
+  $('pickCount').textContent = T('inOutfitCount', { n: SLOTS.reduce((n, s) => n + outfit[s].length, 0) });
 }
 
 function renderPicker() {
@@ -854,7 +845,7 @@ function saveEditor() {
   if (!SLOTS.some(s => outfit[s].length)) return;
   const o = editingId ? savedOutfits.find(x => x.id === editingId) : null;
   const slots = Object.fromEntries(SLOTS.map(s => [s, [...outfit[s]]]));
-  const name = $('outfitName').value.trim() || o?.name || T('outfitDefault')(savedOutfits.length + 1);
+  const name = $('outfitName').value.trim() || o?.name || T('outfitDefault', { n: savedOutfits.length + 1 });
   const data = { name, slots, tags: [...outfitSeasons], updatedAt: Date.now() };
   if (o) Object.assign(o, data);
   else savedOutfits.push({ id: `o${Date.now()}${savedOutfits.length}`, worn: false, ...data });
@@ -1178,7 +1169,7 @@ async function startNew(file) {
   if (s?.id) {
     draft.catId = s.id;
     draft.name = cname(leafOf(s.id));
-    $('fHint').textContent = T('suggested')(leafPath(s.id), Math.round(s.score * 100));
+    $('fHint').textContent = T('suggested', { n: leafPath(s.id), p: Math.round(s.score * 100) });
   } else {
     $('fHint').textContent = T('manual');
   }
@@ -1225,17 +1216,21 @@ async function replacePhoto(f, target) {
 
 /* ---------- drive wiring ---------- */
 
-const WELCOME_KEY = 'wardrobe-welcome-done';
+function paintShellLabels() {
+  const shell = window.PortalShell;
+  if (!shell) return;
+  shell.setLabels({
+    signIn: T('driveIn'), signedIn: T('syncNow'), signOut: T('driveOut'),
+    menu: T('allApps'), theme: T('themeTitle'), language: T('langLabel'),
+  });
+}
 
+// The portal header shows one button: sign in, or sync when already inside.
 function syncDriveButton() {
-  const button = $('btnDrive');
-  const label = button.querySelector('span');
-  const inAccount = drive.signedIn();
-  button.classList.toggle('is-on', inAccount);
-  label.dataset.i18n = inAccount ? 'syncNow' : 'driveIn';
-  label.textContent = T(inAccount ? 'syncNow' : 'driveIn');
-  $('btnDriveOut').hidden = !inAccount;
-  label.textContent = T(label.dataset.i18n);
+  const shell = window.PortalShell;
+  if (!shell) return;
+  paintShellLabels();
+  shell.setSignedIn(drive.signedIn());
 }
 
 async function pushToDrive(item) {
@@ -1271,27 +1266,23 @@ async function syncFromDrive() {
 }
 
 const drive = createDrive({
+  appId: APP.id,
   t: T,
   toast,
   db: DB,
+  getStore: () => DB.ready(),
   onChange: syncDriveButton,
   onSignedIn: async () => {
     toast(T('driveInDone'), 'ok');
     try {
       const res = await syncFromDrive();
-      if (res) toast(T('syncedCount')(res.pulled || 0, res.pushed || 0), 'ok');
+      if (res) toast(syncSummary(res, T), 'ok');
     } catch (e) {
       toast(T('syncFail') + (e?.message || ''), 'error');
     }
   },
   dropUrl,
 });
-
-function dismissWelcome() {
-  // No storage at all: the hint comes back on every page load until you sign in,
-  // which is exactly how it felt before. "Later" just closes it for now.
-  $('welcomeDlg').close();
-}
 
 // The sign-in hint is shown once and only while the user is signed out.
 function syncStamp(ts) {
@@ -1302,32 +1293,33 @@ function syncStamp(ts) {
   return fmt.format(d);
 }
 
-async function fillWelcomeSync() {
-  const box = $('welcomeSync');
+async function welcomeNote() {
   try {
     const ts = await drive.lastSync();
-    box.textContent = ts
-      ? `${T('lastSync')(syncStamp(ts))} ${T('syncHint')}`
-      : `${T('neverSynced')} ${T('syncHint')}`;
+    return `${ts ? T('lastSync', { when: syncStamp(ts) }) : T('neverSynced')} ${T('syncHint')}`;
   } catch {
-    box.textContent = T('syncHint');
+    return T('syncHint');
   }
 }
 
-function maybeShowWelcome() {
+// Окно одно на весь портал (/shared/ui.js) — здесь только слова гардероба.
+async function maybeShowWelcome() {
   if (drive.signedIn()) return;
-  fillWelcomeSync();
-  $('welcomeDlg').showModal();
+  const go = await welcomeDialog({
+    title: T('welcomeTitle'),
+    text: T('welcomeText'),
+    note: await welcomeNote(),
+    confirmText: T('welcomeIn'),
+    cancelText: T('welcomeLater'),
+  });
+  if (go) drive.signIn();
 }
 
 /* ---------- DOM handlers ---------- */
 
-document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => setLang(b.dataset.lang));
-$('btnTheme').onclick = () => {
-  dark = !dark;
-  try { localStorage.setItem('wardrobe-theme', dark ? 'dark' : 'light'); } catch {}
-  applyTheme();
-};
+document.addEventListener('portal:lang', e => { if (e.detail?.lang) setLang(e.detail.lang); });
+document.addEventListener('portal:theme', syncThemeColor);
+
 $('btnClearFilters').onclick = () => setFilter({ colors: [], tags: [], worn: 'all' });
 $('btnFav').onclick = () => setFilter({ fav: !filters.fav });
 $('btnOutfit').onclick = () => showSavedView(!showSaved);
@@ -1352,14 +1344,14 @@ $('btnSelAll').onclick = () => {
 $('btnSelDelete').onclick = async () => {
   const n = selOutfits.size;
   if (!n) return;
-  if (!(await ask(T('confirmDeleteOutfits')(n)))) return;
+  if (!(await ask(T('confirmDeleteOutfits', { n }), { danger: true }))) return;
   savedOutfits = savedOutfits.filter(o => !selOutfits.has(o.id));
   selOutfits.clear();
   outfitSelect = false;
   saveOutfits();
   buildFilters();
   render();
-  toast(T('outfitsDeleted')(n), 'ok');
+  toast(T('outfitsDeleted', { n }), 'ok');
 };
 $('scrim').onclick = () => closeEditorPop();
 $('pickDone').onclick = () => $('pickDlg').close();
@@ -1445,7 +1437,7 @@ $('form').onsubmit = async e => {
   toast(T('saved'), 'ok');
 };
 $('btnDelete').onclick = async () => {
-  if (!current?.id || !(await ask(T('confirmDelete')))) return;
+  if (!current?.id || !(await ask(T('confirmDelete'), { danger: true }))) return;
   await DB.del(current.id);
   items = items.filter(x => x.id !== current.id);
   dropUrl(current.id);
@@ -1481,13 +1473,13 @@ $('fileInput').onchange = e => {
 $('search').oninput = e => setFilter({ q: e.target.value });
 const isExpired = e => /expired|auth/i.test(e?.message || e?.code || '');
 
-$('btnDrive').onclick = async () => {
-  // signed out -> sign in (and sync); signed in -> sync again, so the list can be
-  // refreshed without signing out and back in
+// Same handler for the header button: signing out and back in is not needed to
+// refresh the list, one tap on "sync" is enough.
+document.addEventListener('portal:signin', async () => {
   if (!drive.signedIn()) return drive.signIn();
   try {
     const res = await syncFromDrive();
-    if (res) toast(T('syncedCount')(res.pulled || 0, res.pushed || 0), 'ok');
+    if (res) toast(syncSummary(res, T), 'ok');
   } catch (e) {
     if (isExpired(e)) {
       // the token lives one hour; renew it on the spot — the click is the gesture
@@ -1497,13 +1489,11 @@ $('btnDrive').onclick = async () => {
     }
     toast(T('syncFail') + (e?.message || ''), 'error');
   }
-};
-$('btnDriveOut').onclick = () => {
+});
+document.addEventListener('portal:signout', () => {
   drive.signOut();
   toast(T('driveOutDone'), 'ok');
-};
-$('welcomeLater').onclick = dismissWelcome;
-$('welcomeIn').onclick = () => { dismissWelcome(); drive.signIn(); };
+});
 
 $('dTags').addEventListener('input', showTagSuggestions);
 $('dTags').addEventListener('blur', () => { commitTagInput(); });
@@ -1538,7 +1528,23 @@ $('dTags').addEventListener('keydown', e => {
 
 /* ---------- boot ---------- */
 
-applyTheme();
+// Шапка портала: назад ко всем приложениям, название, вход в Google, тема.
+function mountShell() {
+  const shell = window.PortalShell;
+  if (!shell) { setTimeout(mountShell, 40); return; }
+  shell.mount({
+    appId: APP.id,
+    title: T('appName'),
+    showSignIn: true,
+    showTheme: true,
+    langs: ['en', 'de', 'ru'],
+    lang: getLang(),
+  });
+  syncDriveButton();
+}
+mountShell();
+
+syncThemeColor();
 applyStaticTexts();
 applyLangChrome();
 syncDriveButton();
@@ -1547,7 +1553,7 @@ syncOutfitPanel();
 buildFilters();
 render();
 renderOutfit();
-maybeShowWelcome();
+void maybeShowWelcome();
 DB.all()
   .then(async all => {
     const LEGACY = { outer:'outer_other', shoes:'shoes_other', sleep:'sleep_other', swim:'swim_other' };

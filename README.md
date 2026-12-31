@@ -17,13 +17,29 @@ creative-universe/
 ├── sw.js                   офлайн-оболочка лаунчера
 ├── icons/                  иконки из твоей картинки: 192, 512, maskable, apple-touch, favicon
 ├── shared/                 общий код: auth, drive, store, i18n, ui, shell, theme, brand, fonts
-│   ├── auth.js drive.js store.js i18n.js ui.js shell.js theme.css brand.css
+│   ├── auth.js drive.js store.js i18n.js ui.js shell.js errors.js theme.css brand.css
 │   └── fonts/Manrope-VariableFont_wght.ttf
-├── docs/                   STYLEGUIDE.md, DECISIONS.md, PROJECT-INSTRUCTIONS.md, KONTEXT.md
-├── tools/                  make-icons.py
+├── docs/                   KONTEXT.md, CONTRACT.md, DECISIONS.md, STYLEGUIDE.md, …
+├── tools/
+│   ├── template/           каркас нового приложения (копировать, не писать с нуля)
+│   ├── audit.mjs           проверка контракта: файлы, языки, shared, темы, ссылки
+│   ├── smoke.mjs           старт приложения в заглушке браузера
+│   ├── sync-test.mjs       два устройства: слияние, надгробия, чужой аккаунт
+│   └── make-icons.py       иконки из одной картинки
 ├── wardrobe-app/            проект «Гардероб»: витрина + app/ (на shared/)
 └── .nojekyll
 ```
+
+## Проверки перед заливкой
+
+```bash
+node tools/audit.mjs            # контракт: код 1 при нарушении
+node --import ./tools/register-loader.mjs tools/smoke.mjs   # приложения стартуют
+node tools/sync-test.mjs        # синк двух устройств на поддельном Drive
+```
+
+Правила, которые проверяет аудит, записаны в `docs/CONTRACT.md`.
+Ручными остаются только вход в Google и синк между двумя устройствами.
 
 ## Первый push из SourceTree
 

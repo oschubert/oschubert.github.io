@@ -1,0 +1,325 @@
+/* Recipes by day — app styles.
+   Everything structural is /shared/theme.css: surfaces, text, lines, radius,
+   buttons, focus ring and the light/dark switch. This file adds only the
+   recipe-specific layout and ONE token override: the accent, which follows the
+   season. Nothing here knows about dark mode — that is [data-theme] in theme.css. */
+
+:root{
+  --p-accent: #b5532d;                                  /* autumn, the base */
+  --bar-h: 38px;                                        /* одна высота у поиска и кнопок */
+}
+
+/* A season changes the accent, nothing else: background tint, focus ring,
+   badges, day marker and card stripe all derive from it. */
+body[data-season="spring"]{ --p-accent:#2f7d6b }
+body[data-season="summer"]{ --p-accent:#a8791d }
+body[data-season="autumn"]{ --p-accent:#b5532d }
+body[data-season="winter"]{ --p-accent:#46579f }
+body[data-season="neutral"]{ --p-accent:#6f6b63 }
+
+[data-theme="dark"] body[data-season="spring"]{ --p-accent:#5aa890 }
+[data-theme="dark"] body[data-season="summer"]{ --p-accent:#d4a017 }
+[data-theme="dark"] body[data-season="autumn"]{ --p-accent:#c9653f }
+[data-theme="dark"] body[data-season="winter"]{ --p-accent:#7d8ce0 }
+[data-theme="dark"] body[data-season="neutral"]{ --p-accent:#a8a49c }
+
+body{
+  background: color-mix(in srgb, var(--p-accent) 5%, var(--p-bg));
+  color: var(--p-text);
+}
+
+/* Тинт объявлен на body, а не на :root: значение с var() вычисляется там, где
+   объявлено, и на :root он навсегда оставался коричневым (осенним), даже когда
+   сезон синий. На body акцент уже подменён сезоном — значит и тинт сезонный. */
+body{ --p-tint: color-mix(in srgb, var(--p-accent) 14%, var(--p-card)) }
+
+/* Подвал портала в цветах приложения, а не витрины */
+.site-foot{ --sf-line:var(--p-line); --sf-muted:var(--p-muted); --sf-ink:var(--p-text); --sf-focus:var(--p-accent); }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  background: var(--p-bg);
+  color: var(--p-text);
+  line-height: 1.6;
+  font-weight: 400;
+  transition: background-color .4s ease;
+}
+/* Ширина одна на весь портал: --p-max = --p-content + поля. Шапка, полоса дней,
+   контент и подвал встают по одним и тем же краям. */
+.wrap { width: 100%; max-width: var(--p-max); margin: 0 auto;
+         padding-left: var(--p-pad-x); padding-right: var(--p-pad-x); }
+
+/* Панель приложения: сезоны, язык, корзина, поиск. Липкая шапка портала
+   живёт выше и приходит из /shared/shell.js — эта панель просто уезжает. */
+/* Нижняя граница — та самая линия ПОД цифрами дней: полоса дней теперь
+   последний ряд внутри панели, а граница тянется во всю ширину экрана. */
+.app-bar { border-bottom: 2px solid var(--p-accent); background: var(--p-bg); }
+/* Только вертикальные отступы: горизонтальные поля приходят из .wrap,
+   иначе строка сезонов сдвигается относительно полосы дней и текста. */
+.app-bar-in { padding-block: 12px 10px; }
+.top-row { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; }
+.top-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.tools { display: flex; gap: 8px; }
+.tool {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: var(--bar-h); box-sizing: border-box;
+  border: 1px solid var(--p-line); background: var(--p-card); color: var(--p-text);
+  border-radius: 999px; padding: 0 12px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.tool:hover { border-color: var(--p-accent); }
+.tool[aria-pressed="true"] { background: var(--p-accent); color: var(--p-accent-text); border-color: var(--p-accent); }
+.seasons { display: flex; gap: 20px; flex-wrap: wrap; flex: 0 1 auto; margin: 0; padding: 0; }
+.season-btn {
+  background: none; border: 0; padding: 4px 0; font: inherit; font-size: 14px;
+  color: var(--p-muted); cursor: pointer; border-bottom: 2px solid transparent;
+  transition: color .2s, border-color .2s;
+}
+.season-btn:hover { color: var(--p-text); }
+.season-btn[aria-current="true"] { color: var(--p-text); font-weight: 700; border-bottom-color: var(--p-accent); }
+/* Избранное живёт в строке сезонов и ведёт себя как тоггл, а не как «текущая» вкладка. */
+.season-btn--fav[aria-pressed="true"] { color: var(--p-text); font-weight: 700; border-bottom-color: var(--p-accent); }
+.season-btn--fav[aria-pressed="true"] svg { color: var(--p-accent); }
+/* min-width:0 — иначе поле поиска не даёт строке сжаться и страница
+   начинает скроллиться по горизонтали на телефоне. */
+/* Поиск прижат вправо, чтобы избранное держалось рядом с сезонами. */
+.search { width: 240px; max-width: 100%; min-width: 0; margin-left: auto; }
+.search input {
+  width: 100%; min-width: 0; height: var(--bar-h); box-sizing: border-box;
+  border: 1px solid var(--p-line); border-radius: 999px;
+  background: var(--p-card); padding: 0 14px; color: var(--p-text); font: inherit; font-size: 14px;
+}
+/* Родной крестик поля прячем везде: у нас один общий — .search-clear. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.search input::placeholder { color: var(--p-muted); }
+.search input:focus { outline: none; border-color: var(--p-accent); box-shadow: 0 0 0 3px var(--p-tint); }
+
+/* Полоса дней: 31 цифра, равномерно растянутая по всей ширине колонки.
+   Активный день — цветная плашка, линия под цифрами — граница .app-bar. */
+.daybar {
+  display: grid; grid-template-columns: repeat(31, minmax(0, 1fr));
+  gap: 2px; margin: 0; padding: 4px 0 10px;
+}
+.daybar[hidden] { display: none; }
+.daybar button {
+  height: 30px; border: 1px solid transparent; background: none; border-radius: 999px;
+  font: inherit; font-size: 12px; color: var(--p-muted); cursor: pointer; padding: 0;
+  font-variant-numeric: tabular-nums; transition: background .15s, color .15s;
+}
+.daybar button:hover { background: var(--p-tint); color: var(--p-text); }
+.daybar button:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 1px; }
+.daybar button[aria-current="true"] { background: var(--p-accent); color: var(--p-accent-text); font-weight: 700; }
+
+main { flex: 1 0 auto; width: 100%; }
+#app { padding-block: 40px 72px; }
+
+/* Заголовок дня: крупная цифра в цвете сезона */
+.hero {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+  padding-bottom: 24px; margin-bottom: 28px; border-bottom: 1px solid var(--p-line);
+}
+.hero-num {
+  font-size: 128px; font-weight: 200; line-height: .85; letter-spacing: -.05em;
+  font-variant-numeric: tabular-nums; color: var(--p-accent);
+}
+.hero-text { text-align: right; padding-bottom: 6px; min-width: 0; }
+.eyebrow {
+  margin: 0 0 10px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--p-accent); font-weight: 700;
+}
+.hero h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+.hero-sub { margin: 4px 0 0; color: var(--p-muted); font-size: 14px; }
+.today {
+  display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px;
+  background: var(--p-accent); color: var(--p-accent-text); font-size: 11px; font-weight: 700;
+  letter-spacing: .02em; text-transform: none; vertical-align: middle; line-height: 1.5; margin-top: -3px;
+}
+
+.page-title { font-size: 26px; font-weight: 600; margin: 0 0 6px; letter-spacing: -.01em; }
+.subtitle { color: var(--p-muted); margin: 0 0 20px; font-size: 14px; }
+
+/* Карточки блюд: рамка и цветная полоска сезона */
+.meal {
+  position: relative; overflow: hidden;
+  display: grid; grid-template-columns: 240px 1fr; gap: 40px;
+  padding: 24px; margin-bottom: 20px;
+  background: var(--p-card); border: 1px solid var(--p-line); border-radius: 20px;
+}
+.meal::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--p-accent);
+}
+.meal-img {
+  position: relative; overflow: hidden; aspect-ratio: 1 / 1; border-radius: 14px;
+  background: var(--p-tint);
+}
+.meal-label {
+  position: absolute; top: 12px; left: 12px;
+  padding: 4px 10px; border-radius: 999px; background: var(--p-accent); color: var(--p-accent-text);
+  font-size: 11px; font-weight: 700; letter-spacing: .04em;
+}
+.meal-body { min-width: 0; padding: 4px 0; }
+.meal-body h3 {
+  margin: 0 0 4px; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em;
+}
+.meal-body h4 {
+  margin: 22px 0 10px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--p-accent); font-weight: 700;
+}
+.meal-body ul {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 28px;
+}
+.meal-body li {
+  font-size: 15px; color: var(--p-text); padding: 6px 0; border-bottom: 1px dashed var(--p-line);
+}
+.meal-body p { margin: 0; font-size: 15px; color: var(--p-text); max-width: 62ch; }
+mark { background: var(--p-tint); color: inherit; font-weight: 700; padding: 0 2px; border-radius: 4px; }
+
+.chip {
+  display: inline-block; margin: 0 8px 8px 0; padding: 4px 12px; border-radius: 999px;
+  border: 1px solid var(--p-line); background: var(--p-card); color: var(--p-text);
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.chip:hover { background: var(--p-accent); color: var(--p-accent-text); border-color: var(--p-accent); }
+
+.chip[aria-pressed="true"] { background: var(--p-accent); color: var(--p-accent-text); border-color: var(--p-accent); }
+.filters { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0 0 8px; }
+.cat-title { margin: 40px 0 16px; font-size: 20px; font-weight: 700; color: var(--p-accent); }
+.cat-title span { margin-left: 8px; font-size: 14px; font-weight: 500; color: var(--p-muted); }
+.empty { color: var(--p-muted); padding: 40px 0; text-align: center; }
+.card-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+.icon-btn {
+  width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--p-line); background: var(--p-card); color: var(--p-muted); cursor: pointer; padding: 0;
+}
+.icon-btn:hover { border-color: var(--p-accent); color: var(--p-text); }
+.fav[aria-pressed="true"] svg { fill: currentColor; }
+.fav[aria-pressed="true"] { color: var(--p-danger); border-color: color-mix(in srgb, var(--p-danger) 40%, var(--p-line)); }
+.remove { margin-left: auto; color: var(--p-danger); border-color: color-mix(in srgb, var(--p-danger) 35%, var(--p-line)); }
+.remove:hover { background: color-mix(in srgb, var(--p-danger) 10%, var(--p-card)); border-color: var(--p-danger); }
+.icon-chip { display: inline-flex; align-items: center; gap: 7px; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.card-head h3 { margin: 0 0 4px; }
+.shop-add[aria-pressed="true"] { background: var(--p-accent); color: var(--p-accent-text); border-color: var(--p-accent); }
+.shop-add {
+  flex: 0 0 auto; border: 1px solid var(--p-line); background: var(--p-card); color: var(--p-text);
+  border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.meal-body li label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.meal-body li input { margin-top: 5px; accent-color: var(--p-accent); flex: 0 0 auto; }
+.meal-body li.done span { opacity: .5; text-decoration: line-through; }
+.plain { list-style: none; padding: 0; margin: 0 0 8px; }
+.plain li { padding: 9px 0; border-bottom: 1px dashed var(--p-line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.plain .muted { color: var(--p-muted); font-size: 14px; }
+.buy { display: flex; gap: 10px; align-items: center; cursor: pointer; width: 100%; }
+.buy.done span { opacity: .5; text-decoration: line-through; }
+.qty { margin-left: auto; color: var(--p-muted); font-variant-numeric: tabular-nums; }
+.block-title { margin: 30px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .14em; color: var(--p-accent); font-weight: 700; }
+
+/* Тёмная тема: цвета сезонов сохраняются */
+.tool.tool-icon { width: var(--bar-h); height: var(--bar-h); padding: 0; display: inline-flex; align-items: center; justify-content: center; position: relative; }
+.tool.tool-icon svg { display: block; }
+.badge {
+  position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--p-accent); color: var(--p-accent-text);
+  font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.badge[hidden] { display: none; }
+.muted { color: var(--p-muted); font-size: 14px; }
+.pantry { margin: 0 0 18px; position: relative; }
+.pantry input { width: 100%; border: 1px solid var(--p-line); border-radius: 999px; background: var(--p-card); padding: 9px 44px 9px 16px; color: var(--p-text); font: inherit; font-size: 14px; }
+.pantry input::placeholder { color: var(--p-muted); }
+.pantry input:focus { outline: none; border-color: var(--p-accent); box-shadow: 0 0 0 3px var(--p-tint); }
+.pantry-note { margin: 18px 0 14px; font-size: 13px; color: var(--p-muted); }
+.season-ico { display: inline-flex; vertical-align: -3px; margin-right: 6px; }
+.season-ico svg { width: 14px; height: 14px; }
+.meal-label .season-ico { margin-right: 5px; }
+.shop-card .muted { display: inline-flex; align-items: center; }
+.filters.sub { margin-top: -2px; }
+.filters.sub .chip { font-size: 12px; padding: 3px 11px; }
+.shop-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 0 0 16px; }
+.shop-cards { display: grid; gap: 10px; margin-bottom: 8px; }
+.shop-card {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px;
+  background: var(--p-card); border: 1px solid var(--p-line); border-radius: 16px; padding: 12px 14px 12px 20px;
+}
+.shop-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--p-accent); }
+.shop-card-text { display: flex; flex-direction: column; min-width: 0; }
+.shop-card-name { font-weight: 700; font-size: 16px; line-height: 1.3; }
+.shop-card .remove { margin-left: auto; flex: 0 0 auto; }
+.day-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin: 0 0 14px; }
+.seg { display: inline-flex; border: 1px solid var(--p-line); border-radius: 999px; overflow: hidden; background: var(--p-card); }
+.seg button { border: 0; background: none; padding: 5px 13px; font: inherit; font-size: 13px; color: var(--p-text); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.person-ico { display: inline-flex; }
+.person-ico svg { width: 14px; height: 14px; }
+.seg button + button { border-left: 1px solid var(--p-line); }
+.seg button[aria-pressed="true"] { background: var(--p-accent); color: var(--p-accent-text); font-weight: 700; }
+.day-tools { display: flex; gap: 6px; align-items: center; }
+.day-tools .chip { margin: 0; }
+.chip.icon-only { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+main { flex: 1 0 auto; width: 100%; }
+.season-btn { display: inline-flex; align-items: center; gap: 7px; }
+.season-btn svg { width: 15px; height: 15px; flex: 0 0 auto; }
+@media (max-width: 760px) {
+  :root { --bar-h: 32px; }
+  .seasons { gap: 16px; }
+  .search { width: 100%; }
+  #app { padding-block: 28px 56px; }
+  .hero-num { font-size: 88px; }
+  .hero h2 { font-size: 20px; }
+  .meal { grid-template-columns: 1fr; gap: 20px; padding: 18px; }
+  .meal-img { aspect-ratio: 16 / 10; }
+  .meal-body h3 { font-size: 23px; }
+  .meal-body ul { grid-template-columns: 1fr; }
+}
+/* Телефон: компактная шапка в две строки, дни одной строкой с прокруткой */
+@media (max-width: 760px) {
+  .top-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "search tools" "seasons seasons";
+    gap: 8px 10px; align-items: center; padding-block: 8px 4px;
+  }
+  .search { grid-area: search; width: 100%; }
+  .search input { padding: 0 12px; font-size: 14px; }
+  .tools { grid-area: tools; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+  .tool { padding: 0 10px; font-size: 12px; white-space: nowrap; }
+  .tool.tool-icon { width: var(--bar-h); padding: 0; }
+  .seasons { grid-area: seasons; flex: none; flex-wrap: nowrap; gap: 18px; overflow-x: auto; scrollbar-width: none; }
+  .seasons::-webkit-scrollbar { display: none; }
+  .season-btn { flex: 0 0 auto; white-space: nowrap; font-size: 13px; padding: 2px 0; }
+  /* 31 цифра в строку телефона не влезает: прокручивается сама полоса,
+     а не страница (у контейнера min-width:0, overflow внутри). */
+  .daybar {
+    display: flex; gap: 2px; min-width: 0;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: none; scroll-snap-type: x proximity;
+    padding: 2px 0 8px;
+  }
+  .daybar::-webkit-scrollbar { display: none; }
+  .daybar button { flex: 0 0 34px; height: 30px; scroll-snap-align: center; }
+  #app { padding-block: 20px 56px; }
+  .hero { margin-bottom: 20px; padding-bottom: 16px; }
+  .eyebrow { line-height: 1.4; margin-bottom: 8px; }
+  .hero-num { font-size: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+.meal-img .meal-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Кнопка очистки поиска */
+.search { position: relative; }
+.search input#search { padding-right: 38px; }
+.search-clear {
+position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+width: 26px; height: 26px; border: 0; border-radius: 50%;
+display: inline-flex; align-items: center; justify-content: center;
+background: var(--p-tint); color: var(--p-text); cursor: pointer; padding: 0;
+transition: background .15s, color .15s;
+}
+.search-clear[hidden] { display: none; }
+.search-clear:hover { background: var(--p-line); color: var(--p-text); }
+.search-clear:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .search-clear { transition: none; } }
