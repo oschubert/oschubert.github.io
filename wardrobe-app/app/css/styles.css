@@ -465,9 +465,6 @@ aside#outfit.pop .outfit-actions{display:grid}
 img.no-photo{background:var(--hover);opacity:.5}
 
 /* The logo doubles as the way back to the launcher. */
-.brand-home{display:inline-flex;align-items:center;border-radius:10px;text-decoration:none;color:inherit}
-.brand-home:hover{opacity:.75}
-.brand-home:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 /* Warning inside the item dialog (toasts sit under the modal and are lost there). */
 .notice{

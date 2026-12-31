@@ -60,7 +60,6 @@ body {
    иначе строка сезонов сдвигается относительно полосы дней и текста. */
 .app-bar-in { padding-block: 12px 10px; }
 .top-row { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; }
-.top-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .tools { display: flex; gap: 8px; }
 .tool {
   display: inline-flex; align-items: center; justify-content: center;

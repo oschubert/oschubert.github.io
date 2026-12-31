@@ -11,7 +11,7 @@ import { t, getLang, setLang, applyStaticTexts, onLangChange } from './i18n.js';
 import { createStore } from '/shared/store.js';
 import { createAuth } from '/shared/auth.js';
 import { createDrive } from '/shared/drive.js';
-import { toast, confirmDialog, createSyncNotice } from '/shared/ui.js';
+import { toast, confirmDialog, welcomeDialog, createSyncNotice } from '/shared/ui.js';
 import { describeError, syncSummary } from '/shared/errors.js';
 
 const $ = id => document.getElementById(id);
@@ -191,6 +191,26 @@ async function boot() {
   await load();
   mountShell();
   applyStaticTexts();
+  void maybeWelcome();
+}
+
+/* Окно «сохраните свои данные» — общее (/shared/ui.js), приложение даёт только
+   слова. Показывается в каждый заход, пока нет входа; «Позже» просто закрывает. */
+async function maybeWelcome() {
+  if (auth?.getToken()) return;
+  let note = t('neverSynced');
+  try {
+    const ts = await store.lastSync?.();
+    if (ts) note = t('lastSync', { when: new Date(ts).toLocaleString() });
+  } catch (e) {}
+  const go = await welcomeDialog({
+    title: t('welcomeTitle'),
+    text: t('welcomeText'),
+    note,
+    confirmText: t('welcomeIn'),
+    cancelText: t('welcomeLater'),
+  });
+  if (go) await signIn();
 }
 
 boot().catch(err => {

@@ -186,7 +186,6 @@ a{color:inherit;text-decoration:none}
 }
 .p-shell__brand:hover .p-shell__apps{background:var(--p-hover);border-color:var(--p-muted)}
 .p-shell__brand:focus-visible .p-shell__apps{outline:2px solid var(--p-focus);outline-offset:2px}
-.p-shell__mark{width:28px;height:28px;border-radius:8px;flex:none;display:block}
 .p-shell__title{
   font-size:15px;font-weight:700;margin:0;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;
@@ -209,7 +208,6 @@ a{color:inherit;text-decoration:none}
 .p-shell__lang button:focus-visible{outline:2px solid var(--p-focus);outline-offset:-2px}
 .p-shell__spacer{flex:1}
 .p-shell__inner > .p-btn, .p-shell__inner > .p-icon-btn{height:38px}
-.p-shell--compact .p-shell__title{display:none}
 
 .p-skip{
   position:absolute;left:-9999px;top:0;

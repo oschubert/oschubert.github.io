@@ -2,15 +2,15 @@
 //
 // /shared/auth.js owns sign-in, /shared/drive.js owns the Drive protocol, and
 // /shared/store.js owns the local records — this file only wires them together
-// for the wardrobe and keeps the version map for outfits (one extra file in Drive).
+// for the wardrobe. Outfits are ordinary records of the same store (type:
+// 'outfit'), so there is no second sync path here.
 
 import { createAuth } from '/shared/auth.js';
 import { confirmDialog } from '/shared/ui.js';
 import { createDrive as createPortalDrive } from '/shared/drive.js';
 
 
-// Outfits keep their version map and tombstones in localStorage (they are a
-// small list, not records), so this tiny helper is the only thing left here.
+// Только для одноразового импорта старых образов (список в localStorage).
 const ls = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -56,16 +56,6 @@ export function createDrive({ appId, t, toast, db, getStore, onChange, onSignedI
     }
     onChange?.();
     if (await guardAccount(res.account)) await onSignedIn?.();
-  }
-
-  /* Тихий возврат в Google на старте: браузер помнит согласие, окно не
-     открывается. Без него вкладка на ноутбуке остаётся без токена и просто не
-     узнаёт, что телефон уже что-то изменил. */
-  async function resume() {
-    if (auth.getToken()) return true;
-    const ok = await auth.trySilentSignIn().catch(() => false);
-    if (ok) onChange?.({ busy: false });
-    return ok;
   }
 
   function signOut() {
@@ -206,7 +196,6 @@ export function createDrive({ appId, t, toast, db, getStore, onChange, onSignedI
   return {
     signIn,
     signOut,
-    resume,
     signedIn: () => auth.state().signedIn,
     pushItem,
     deleteItem,

@@ -40,7 +40,7 @@ const TOMBSTONE_TTL = 90 * 24 * 60 * 60 * 1000;   // 90 дней
 
 export function createDrive({
   appId, getToken, store, t = k => k, toast, rootName = DEFAULT_ROOT, onChange,
-  onSynced, autoPull = true, pullInterval = 60_000,
+  onSynced, autoPull = true, pullInterval = 30_000,
   tombstoneTtl = TOMBSTONE_TTL,
 } = {}) {
   if (!appId) throw new Error('createDrive: appId is required');
@@ -48,6 +48,7 @@ export function createDrive({
   let fileMap = null;      // name -> { id }
   let indexData = null;    // last index.json read
   let syncing = false;     // a full sync is running (re-entry guard)
+  let quietRun = false;    // текущий sync — фоновый: без плашки на весь экран
   let active = 0;          // запросов к Drive в полёте: push / remove / sync
 
   // Все записи идут строго по очереди. Без этого два быстрых нажатия (сердечко,
@@ -65,7 +66,7 @@ export function createDrive({
      оверлей на весь экран. Отправка одной записи (сердечко, отметка «надевала»)
      идёт в очереди молча, иначе экран мигал бы на каждое нажатие. */
   const notify = (error = null) => {
-    try { onChange?.({ busy: syncing, writing: active > 0, error }); } catch (e) { console.warn(e); }
+    try { onChange?.({ busy: syncing && !quietRun, writing: active > 0, error }); } catch (e) { console.warn(e); }
   };
 
   /* Повтор после обрыва. Запись уже лежит локально и новее индекса, поэтому
@@ -78,7 +79,7 @@ export function createDrive({
     retryTimer = setTimeout(() => {
       retryTimer = 0;
       if (!dirty || !getToken?.()) return;
-      sync().then(() => { dirty = false; }).catch(() => {});
+      sync({ quiet: true }).then(() => { dirty = false; }).catch(() => {});
     }, delay);
   }
 
@@ -92,20 +93,27 @@ export function createDrive({
     setTimeout(() => {
       if (!getToken?.() || syncing) return;
       lastPull = Date.now();
-      sync().catch(() => {});
+      sync({ quiet: true }).catch(() => {});
     }, delay);
+  }
+
+  // Сессия восстанавливается из sessionStorage ещё до первого кадра: сразу
+  // сверяемся с Drive, чтобы после Ctrl+F5 вкладка не показывала вчерашнее.
+  if (typeof setTimeout === 'function' && getToken?.()) {
+    setTimeout(() => pullSoon(0), 1200);
   }
 
   if (typeof window !== 'undefined' && window.addEventListener) {
     const retryNow = () => { if (dirty) syncSoon(400); };
     window.addEventListener('online', retryNow);
-    // Вкладка может стоять открытой часами: раз в три минуты тихо проверяем,
-    // не изменилось ли что-то на другой машине.
+    // Вкладка может стоять открытой часами: раз в минуту тихо проверяем, не
+    // изменилось ли что-то на другой машине. Это дешевле, чем объяснять,
+    // почему отметка с телефона «не появилась».
     if (typeof setInterval === 'function') {
       const poll = setInterval(() => {
         if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
         pullSoon(0);
-      }, 180_000);
+      }, 60_000);
       poll?.unref?.();
     }
     window.addEventListener('focus', () => pullSoon());
@@ -363,10 +371,11 @@ export function createDrive({
     return record;
   }
 
-  async function sync() {
+  async function sync({ quiet = false } = {}) {
     if (syncing) return { skipped: true };
     if (!getToken()) throw new AuthExpiredError();
     syncing = true;
+    quietRun = quiet;
     active += 1;
     notify();
     try {
@@ -458,6 +467,7 @@ export function createDrive({
       return result;
     } finally {
       syncing = false;
+      quietRun = false;
       active -= 1;
       notify();
     }

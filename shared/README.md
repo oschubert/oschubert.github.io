@@ -40,7 +40,7 @@ const auth = createAuth({ onChange: renderAccount });
 const drive = createDrive({ appId: APP.id, getToken: auth.getToken, store, t: i18n.t });
 
 document.addEventListener('portal:signin', () => auth.signIn().then(() => drive.sync()));
-if (auth.account()) auth.trySilentSignIn().then(ok => ok && drive.sync());
+// сессия вкладки восстанавливается сама: после перезагрузки drive сам сверяется с Drive
 </script>
 ```
 
@@ -75,8 +75,7 @@ if (auth.account()) auth.trySilentSignIn().then(ok => ok && drive.sync());
 | --- | --- |
 | `createAuth({ onChange })` | фабрика |
 | `signIn()` | попап по жесту пользователя → `{ token, account, accountChanged, previousAccount }` |
-| `trySilentSignIn()` | при загрузке страницы, без попапа → `boolean` |
-| `getToken()` | access token или `null` (живёт ~1 час, только в памяти) |
+| `getToken()` | access token или `null` (живёт ~1 час, хранится в sessionStorage вкладки) |
 | `account()` | `{ sub, email, name }` последнего входа |
 | `signOut()` / `invalidate()` | выход / сброс протухшего токена |
 

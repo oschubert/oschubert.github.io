@@ -8,7 +8,10 @@ const dict = {
     fieldLabel: 'New item', allApps: 'All apps', themeTitle: 'Dark theme', langLabel: 'Language',
     driveIn: 'Sign in to Google', driveSync: 'Sync', driveOut: 'Sign out',
     syncing: 'Syncing…', added: 'Added', removed: 'Deleted', driveInDone: 'Signed in to Google',
-    signedOut: 'Signed out', nav_impressum: 'Impressum', nav_datenschutz: 'Datenschutz', footer_legal: 'Legal',
+    signedOut: 'Signed out',
+    welcomeTitle: 'Keep your items', welcomeIn: 'Sign in with Google', welcomeLater: 'Later',
+    welcomeText: 'Your items live on this device only. Sign in to Google and they are saved to your own Drive.',
+    lastSync: ({ when }) => `Last sync: ${when}.`, neverSynced: 'Never synced yet.', nav_impressum: 'Impressum', nav_datenschutz: 'Datenschutz', footer_legal: 'Legal',
     removeAsk: 'Delete this item?', yes: 'Delete', no: 'Cancel',
 
     // ключи общего слоя — не удалять
@@ -28,7 +31,10 @@ const dict = {
     fieldLabel: 'Neuer Eintrag', allApps: 'Alle Apps', themeTitle: 'Dunkles Design', langLabel: 'Sprache',
     driveIn: 'Bei Google anmelden', driveSync: 'Sync', driveOut: 'Abmelden',
     syncing: 'Synchronisierung…', added: 'Hinzugefügt', removed: 'Gelöscht', driveInDone: 'Bei Google angemeldet',
-    signedOut: 'Abgemeldet', nav_impressum: 'Impressum', nav_datenschutz: 'Datenschutz', footer_legal: 'Rechtliches',
+    signedOut: 'Abgemeldet',
+    welcomeTitle: 'Deine Einträge sichern', welcomeIn: 'Bei Google anmelden', welcomeLater: 'Später',
+    welcomeText: 'Deine Einträge liegen nur auf diesem Gerät. Melde dich bei Google an, dann werden sie in deiner eigenen Drive gespeichert.',
+    lastSync: ({ when }) => `Letzte Synchronisierung: ${when}.`, neverSynced: 'Noch nie synchronisiert.', nav_impressum: 'Impressum', nav_datenschutz: 'Datenschutz', footer_legal: 'Rechtliches',
     removeAsk: 'Diesen Eintrag löschen?', yes: 'Löschen', no: 'Abbrechen',
 
     syncOffline: 'Keine Verbindung. Deine Änderungen bleiben auf diesem Gerät.',
@@ -47,7 +53,10 @@ const dict = {
     fieldLabel: 'Новая запись', allApps: 'Все приложения', themeTitle: 'Тёмная тема', langLabel: 'Язык',
     driveIn: 'Войти в Google', driveSync: 'Синхронизировать', driveOut: 'Выйти',
     syncing: 'Синхронизация…', added: 'Добавлено', removed: 'Удалено', driveInDone: 'Вы вошли в Google',
-    signedOut: 'Вы вышли из Google', nav_impressum: 'Impressum', nav_datenschutz: 'Datenschutz', footer_legal: 'Правовая информация',
+    signedOut: 'Вы вышли из Google',
+    welcomeTitle: 'Сохраните свои записи', welcomeIn: 'Войти в Google', welcomeLater: 'Позже',
+    welcomeText: 'Записи лежат только на этом устройстве. Войдите в Google — и они сохранятся в вашем Drive.',
+    lastSync: ({ when }) => `Последняя синхронизация: ${when}.`, neverSynced: 'Ещё не синхронизировали.', nav_impressum: 'Impressum', nav_datenschutz: 'Datenschutz', footer_legal: 'Правовая информация',
     removeAsk: 'Удалить эту запись?', yes: 'Удалить', no: 'Отмена',
 
     syncOffline: 'Нет связи. Изменения остаются на этом устройстве.',

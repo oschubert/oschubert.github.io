@@ -6,12 +6,12 @@
 // Identity of the app: the folder name, the Drive folder and the launcher tile.
 const APP = { id: 'wardrobe-app', title: 'Wardrobe', accent: '#111111' };
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=86';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=86';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=86';
-import { createDrive } from './drive.js?v=86';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=87';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=87';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=87';
+import { createDrive } from './drive.js?v=87';
 import { toast as portalToast, confirmDialog, welcomeDialog, createSyncNotice } from '/shared/ui.js';
-import { openWardrobeDB } from './db.js?v=86';
+import { openWardrobeDB } from './db.js?v=87';
 import { syncSummary } from '/shared/errors.js';
 
 const iconNode = svg => {
@@ -1292,15 +1292,12 @@ async function reloadFromStore() {
   render();
 }
 
+// Плашку показывает сам drive (onChange) — и только на полную синхронизацию,
+// поэтому ручных set(true/false) здесь нет.
 async function syncFromDrive() {
-  syncNotice.set(true);
-  try {
-    const res = await drive.pull();
-    await reloadFromStore();
-    return res;
-  } finally {
-    syncNotice.set(false);
-  }
+  const res = await drive.pull();
+  await reloadFromStore();
+  return res;
 }
 
 const drive = createDrive({
@@ -1613,17 +1610,6 @@ DB.all()
     buildFilters();
     renderOutfit();
     render();
-    void quietResume();
   })
   .catch(err => { console.error(err); toast(T('dbError')); });
 
-/* Возврат в Google без окна и тихое подтягивание изменений: ноутбук должен
-   показывать то, что уже сделано на телефоне, не дожидаясь нажатия кнопки. */
-async function quietResume() {
-  try {
-    if (!(await drive.resume())) return;
-    await drive.pull();
-  } catch (err) {
-    console.warn('[wardrobe] quiet resume skipped', err);
-  }
-}
