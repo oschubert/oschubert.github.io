@@ -9,7 +9,7 @@ shared/
 ├── drive.js     синхронизация с папкой приложения в Google Drive пользователя
 ├── store.js     локальное хранилище (IndexedDB), слияние, экспорт
 ├── i18n.js      механизм переводов (словари — свои у каждого приложения)
-├── ui.js        toast() и confirmDialog() — единственные сообщения на портале
+├── ui.js        toast(), confirmDialog(), createSyncNotice() — единственные сообщения на портале
 ├── shell.js     общая шапка: плитка приложений, название, вход, тема (без ES-модулей)
 ├── theme.css    дизайн-токены и примитивы; приложение меняет только --p-accent
 ├── brand.css    редакционная палитра витрин и единственный подвал .site-foot
@@ -102,6 +102,7 @@ if (auth.account()) auth.trySilentSignIn().then(ok => ok && drive.sync());
 | `toast(msg, { type })` | сообщение внизу экрана; `type: 'error'` для ошибок |
 | `confirmDialog({ message, confirmText, cancelText, danger })` | модальное подтверждение, `Promise<boolean>` |
 | `welcomeDialog({ title, text, note, confirmText, cancelText })` | окно «сохраните свои данные»: одно на весь портал, приложение даёт только слова, `Promise<boolean>` |
+| `createSyncNotice({ label })` | плашка «Синхронизация…» в левом нижнем углу; кормится статусом Drive: `onChange: s => syncNotice.set(!!s?.busy)` |
 | `downloadJSON(filename, data)` | отдать данные файлом (кнопка «скачать мои данные») |
 
 ### `shell.js`

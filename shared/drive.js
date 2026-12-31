@@ -46,9 +46,45 @@ export function createDrive({
   let appFolderId = null;
   let fileMap = null;      // name -> { id }
   let indexData = null;    // last index.json read
-  let busy = false;
+  let syncing = false;     // a full sync is running (re-entry guard)
+  let active = 0;          // запросов к Drive в полёте: push / remove / sync
 
-  const notify = () => { try { onChange?.(); } catch (e) { console.warn(e); } };
+  // Все записи идут строго по очереди. Без этого два быстрых нажатия (сердечко,
+  // отметка «надевала») отправляли одну и ту же запись двумя параллельными
+  // запросами, и в index.json мог остаться более старый updatedAt — на другой
+  // машине правка «не доезжала». Одна очередь на весь портал.
+  let chain = Promise.resolve();
+  function serial(task) {
+    const run = chain.then(task, task);   // прошлая ошибка не блокирует следующую
+    chain = run.catch(() => {});
+    return run;
+  }
+
+  const notify = (error = null) => {
+    try { onChange?.({ busy: active > 0, error }); } catch (e) { console.warn(e); }
+  };
+
+  /* Повтор после обрыва. Запись уже лежит локально и новее индекса, поэтому
+     достаточно один раз прогнать sync(): он дошьёт то, что не уехало. */
+  let dirty = false;
+  let retryTimer = 0;
+  function syncSoon(delay = 1500) {
+    dirty = true;
+    if (retryTimer || typeof setTimeout !== 'function') return;
+    retryTimer = setTimeout(() => {
+      retryTimer = 0;
+      if (!dirty || !getToken?.()) return;
+      sync().then(() => { dirty = false; }).catch(() => {});
+    }, delay);
+  }
+
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    const retryNow = () => { if (dirty) syncSoon(400); };
+    window.addEventListener('online', retryNow);
+    document.addEventListener?.('visibilitychange', () => {
+      if (document.visibilityState === 'visible') retryNow();
+    });
+  }
 
   async function req(url, opts = {}) {
     const token = getToken?.();
@@ -165,6 +201,14 @@ export function createDrive({
     return indexData;
   }
 
+  /* Свежий индекс перед изменением. Кэш внутри сессии нужен, чтобы не читать
+     index.json на каждый чих, но писать по кэшу нельзя: пока вкладка открыта,
+     другое устройство могло добавить записи, и наш push затёр бы их строчки. */
+  async function freshIndex() {
+    indexData = null;
+    return readIndex();
+  }
+
   async function writeIndex(items, accountSub, deleted) {
     const payload = {
       schemaVersion: 1,
@@ -192,8 +236,29 @@ export function createDrive({
     return name;
   }
 
-  async function push(item) {
+  /* Обёртка для всех запросов к Drive: показывает «Синхронизация…» и, если
+     запись не уехала, ставит повтор. Ошибку при этом не глотает — приложение
+     всё равно должно её показать. */
+  async function track(task) {
+    active += 1;
+    if (active === 1) notify();
+    try {
+      return await task();
+    } catch (e) {
+      syncSoon();
+      throw e;
+    } finally {
+      active -= 1;
+      if (!active) notify();
+    }
+  }
+
+  function push(item) {
     if (!getToken()) return null;
+    return serial(() => track(() => pushNow(item)));
+  }
+
+  async function pushNow(item) {
     await ensureAppFolder();
     if (!fileMap) await refreshFileMap();
 
@@ -211,7 +276,7 @@ export function createDrive({
 
     await writeJSON(itemFile(record.id), record);
 
-    const idx = (await readIndex()) || { items: {}, accountSub: await store?.accountId?.() };
+    const idx = (await freshIndex()) || { items: {}, accountSub: await store?.accountId?.() };
     idx.items = { ...(idx.items || {}), [record.id]: record.updatedAt };
     await writeIndex(idx.items, idx.accountSub, idx.deleted);
 
@@ -221,11 +286,15 @@ export function createDrive({
     return record;
   }
 
-  async function remove(id, updatedAt = Date.now()) {
-    if (!getToken()) return;
+  function remove(id, updatedAt = Date.now()) {
+    if (!getToken()) return Promise.resolve();
+    return serial(() => track(() => removeNow(id, updatedAt)));
+  }
+
+  async function removeNow(id, updatedAt) {
     await ensureAppFolder();
     await refreshFileMap();          // fresh map: the photo may be brand new
-    const idx = (await readIndex()) || { items: {}, deleted: {}, accountSub: await store?.accountId?.() };
+    const idx = (await freshIndex()) || { items: {}, deleted: {}, accountSub: await store?.accountId?.() };
 
     const items = { ...(idx.items || {}) };
     delete items[id];
@@ -267,11 +336,13 @@ export function createDrive({
   }
 
   async function sync() {
-    if (busy) return { skipped: true };
+    if (syncing) return { skipped: true };
     if (!getToken()) throw new AuthExpiredError();
-    busy = true;
+    syncing = true;
+    active += 1;
     notify();
     try {
+      await chain;          // не начинаем обход, пока не доехали последние правки
       await ensureAppFolder();
       await refreshFileMap();
       // Drop the cached index: without this a long-lived tab keeps seeing the
@@ -351,9 +422,11 @@ export function createDrive({
       }
       await writeIndex(finalIndex, localAccount || remote?.accountSub, finalDeleted);
       await store?.markSynced?.();
+      dirty = false;
       return { pulled: merged.pulled.length, pushed, downloaded: downloaded.length };
     } finally {
-      busy = false;
+      syncing = false;
+      active -= 1;
       notify();
     }
   }
@@ -366,7 +439,7 @@ export function createDrive({
     writeJSON,
     async status() {
       return {
-        busy,
+        busy: active > 0,
         hasToken: !!getToken?.(),
         folderId: appFolderId,
         files: fileMap ? fileMap.size : null,

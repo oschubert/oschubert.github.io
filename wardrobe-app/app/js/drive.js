@@ -80,102 +80,100 @@ export function createDrive({ appId, t, toast, db, getStore, onChange, onSignedI
     try { await (await engine()).remove(id); } catch (e) { toast('Drive: ' + e.message, 'error'); }
   }
 
-  /* Outfits: a separate file with per-outfit versions and tombstones.
-     app.js keeps them in localStorage and hands over the whole list, so this
-     adapter derives what changed: a changed outfit gets a new updatedAt, an id
-     that disappeared becomes a tombstone. Without that, deleting an outfit on
-     one device resurrects it on the next pull. */
-
-  const OUTFITS = 'wardrobe-outfits';
-  const OUTFIT_STAMP = 'wardrobe-outfit-stamps';      // { id: { ts, sig } }
-  const OUTFIT_IDS = 'wardrobe-outfit-ids';           // last pushed ids
-  const OUTFIT_TOMB = 'wardrobe-outfit-tombstones';   // { id: ts }
-  const TOMB_TTL = 90 * 24 * 60 * 60 * 1000;
+  /* Образы (наборы вещей). Раньше они жили в localStorage, а в Drive — в
+     отдельном outfits.json, причём карта версий тоже была в localStorage. Это
+     единственное место в приложении, которое не проходило общий путь: новая
+     машина образов не получала, а очистка данных браузера тихо затирала их.
+     Теперь образ — обычная запись /shared/store.js (type: 'outfit'): свой
+     updatedAt, надгробие при удалении и тот же merge, что у вещей. */
 
   const readLS = (k, fb) => {
     try { return JSON.parse(ls.get(k) || '') ?? fb; } catch (e) { return fb; }
   };
-  const sigOf = o => JSON.stringify([o.name ?? '', o.slots ?? null, o.seasons ?? null]);
+
+  const OUTFIT_TYPE = 'outfit';
+  const OUTFIT_PREFIX = 'outfit-';
+  const LEGACY_LS = 'wardrobe-outfits';       // старый список в localStorage
+  const LEGACY_FILE = 'outfits.json';         // старый файл в Drive
+
+  const sigOf = o => JSON.stringify([o.name ?? '', o.slots ?? null, o.seasons ?? null, !!o.worn]);
+  const toRecord = (o, i, base) => ({
+    ...(base || {}),
+    id: OUTFIT_PREFIX + o.id,
+    type: OUTFIT_TYPE,
+    outfitId: o.id,
+    order: o.order ?? i,
+    createdAt: o.createdAt ?? Date.now(),
+    outfit: o,
+  });
+  const fromRecord = r => ({
+    ...r.outfit,
+    id: r.outfitId || String(r.id).slice(OUTFIT_PREFIX.length),
+  });
 
   let outfitChain = Promise.resolve();
 
-  function pushOutfits(list) {
-    if (!auth.getToken()) return Promise.resolve();
+  /* Сохраняем разницу, а не весь список: неизменённый образ не должен получать
+     новый updatedAt, иначе каждая перерисовка гнала бы его в Drive заново. */
+  function saveOutfits(list) {
     outfitChain = outfitChain
       .then(async () => {
-        const stamps = readLS(OUTFIT_STAMP, {});
-        const tombstones = readLS(OUTFIT_TOMB, {});
-        const prevIds = readLS(OUTFIT_IDS, []);
-        const nowIds = list.map(o => o.id);
-        const now = Date.now();
-
-        const items = list.map(o => {
-          const sig = sigOf(o);
-          const prev = stamps[o.id];
-          const ts = prev && prev.sig === sig ? prev.ts : now;
-          stamps[o.id] = { ts, sig };
-          delete tombstones[o.id];          // it exists again
-          return { ...o, updatedAt: ts };
-        });
-
-        for (const id of prevIds) {
-          if (!nowIds.includes(id)) tombstones[id] = now;
+        const store = await getStore();
+        const live = (await store.all()).filter(r => r.type === OUTFIT_TYPE && !r.deleted);
+        const byId = new Map(live.map(r => [r.id, r]));
+        const keep = new Set();
+        for (let i = 0; i < list.length; i++) {
+          const rec = toRecord(list[i], i, byId.get(OUTFIT_PREFIX + list[i].id));
+          keep.add(rec.id);
+          const old = byId.get(rec.id);
+          if (old && sigOf(old.outfit) === sigOf(rec.outfit) && old.order === rec.order) continue;
+          // db.put сам ставит updatedAt и отправляет запись в Drive
+          await db.put({ ...rec, updatedAt: undefined });
         }
-        for (const [id, ts] of Object.entries(tombstones)) {
-          if (now - ts > TOMB_TTL) delete tombstones[id];
-        }
-
-        // persist first: a failed upload must not lose the local version stamp
-        ls.set(OUTFIT_STAMP, JSON.stringify(stamps));
-        ls.set(OUTFIT_IDS, JSON.stringify(nowIds));
-        ls.set(OUTFIT_TOMB, JSON.stringify(tombstones));
-
-        await (await engine()).writeJSON('outfits.json', {
-          schemaVersion: 1,
-          updatedAt: now,
-          items,
-          deleted: tombstones,
-        });
+        for (const r of live) if (!keep.has(r.id)) await db.del(r.id);
       })
-      .catch(e => toast('Drive: ' + e.message, 'error'));
+      .catch(e => {
+        console.warn('[outfits]', e);
+        toast('Drive: ' + (e?.message || e), 'error');
+      });
     return outfitChain;
   }
 
-  async function readOutfits() {
-    if (!auth.getToken()) return null;
-    const remote = await (await engine()).readJSON('outfits.json');
-    if (!remote) return null;
+  async function loadOutfits() {
+    const store = await getStore();
+    const all = await store.all();
+    let live = all.filter(r => r.type === OUTFIT_TYPE && !r.deleted);
+    // Импорт — только если приложение вообще никогда не видело образов: если
+    // все образы удалены, на их месте надгробия, и старый файл не должен
+    // возвращать их обратно.
+    if (!live.length && !all.some(r => r.type === OUTFIT_TYPE)) live = await importLegacyOutfits(store);
+    return live
+      .slice()
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.createdAt || 0) - (b.createdAt || 0))
+      .map(fromRecord);
+  }
 
-    // backwards compatible with the old plain-array file
-    const items = Array.isArray(remote) ? remote : remote.items || [];
-    const deleted = Array.isArray(remote) ? {} : remote.deleted || {};
-
-    const stamps = readLS(OUTFIT_STAMP, {});
-    const tombstones = readLS(OUTFIT_TOMB, {});
-    const local = readLS(OUTFITS, []);
-    const localById = new Map(local.map(o => [o.id, o]));
-    const out = new Map();
-
-    for (const [id, o] of localById) {
-      const stamp = stamps[id]?.ts || 0;
-      if (deleted[id] && deleted[id] >= stamp) { tombstones[id] = deleted[id]; continue; }
-      out.set(id, o);
-    }
-
-    for (const o of items) {
-      if (!o || !o.id) continue;
-      const remoteTs = o.updatedAt || 0;
-      if (deleted[o.id] && deleted[o.id] >= remoteTs) { tombstones[o.id] = deleted[o.id]; continue; }
-      const localTs = stamps[o.id]?.ts || 0;
-      if (!out.has(o.id) || remoteTs > localTs) {
-        out.set(o.id, { ...o, updatedAt: remoteTs });
-        stamps[o.id] = { ts: remoteTs, sig: sigOf(o) };
+  /* Разовый импорт: сначала из localStorage, если там пусто — из старого файла
+     в Drive. Иначе образы, созданные до перехода, пропали бы с экрана. */
+  async function importLegacyOutfits(store) {
+    let legacy = readLS(LEGACY_LS, []);
+    if (!Array.isArray(legacy) || !legacy.length) {
+      legacy = [];
+      if (auth.getToken()) {
+        try {
+          const remote = await (await engine()).readJSON(LEGACY_FILE);
+          legacy = (Array.isArray(remote) ? remote : remote?.items) || [];
+        } catch (e) { legacy = []; }
       }
     }
-
-    ls.set(OUTFIT_STAMP, JSON.stringify(stamps));
-    ls.set(OUTFIT_TOMB, JSON.stringify(tombstones));
-    return Array.from(out.values());
+    if (!Array.isArray(legacy) || !legacy.length) return [];
+    for (let i = 0; i < legacy.length; i++) {
+      const o = legacy[i];
+      if (!o || !o.id) continue;
+      await db.put(toRecord({ ...o, createdAt: o.createdAt ?? Date.now() + i }, i));
+    }
+    await store.markSynced?.();
+    return (await store.all()).filter(r => r.type === OUTFIT_TYPE && !r.deleted);
   }
 
   async function pull() {
@@ -201,8 +199,8 @@ export function createDrive({ appId, t, toast, db, getStore, onChange, onSignedI
     signedIn: () => auth.state().signedIn,
     pushItem,
     deleteItem,
-    pushOutfits,
-    readOutfits,
+    saveOutfits,
+    loadOutfits,
     pull,
     lastSync: async () => (await getStore()).lastSync(),
   };

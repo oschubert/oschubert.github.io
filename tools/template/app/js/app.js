@@ -11,7 +11,7 @@ import { t, getLang, setLang, applyStaticTexts, onLangChange } from './i18n.js';
 import { createStore } from '/shared/store.js';
 import { createAuth } from '/shared/auth.js';
 import { createDrive } from '/shared/drive.js';
-import { toast, confirmDialog } from '/shared/ui.js';
+import { toast, confirmDialog, createSyncNotice } from '/shared/ui.js';
 import { describeError, syncSummary } from '/shared/errors.js';
 
 const $ = id => document.getElementById(id);
@@ -84,6 +84,16 @@ function render() {
   }));
 }
 
+let syncBox = null;
+const notice = () => (syncBox ??= createSyncNotice({}));
+const syncNotice = {
+  set(busy) {
+    const n = notice();
+    n.label(t('syncing'));
+    n.set(busy);
+  },
+};
+
 async function syncQuietly(task) {
   if (!auth?.getToken()) return;                 // без входа всё остаётся локальным
   try {
@@ -99,6 +109,9 @@ async function add(text) {
   await store.put(record);
   items = [record, ...items];
   render();
+  // каждое изменение состояния подтверждаем словами: молчаливая кнопка
+  // выглядит как «не нажалось»
+  toast(t('added'));
   await syncQuietly(() => drive.push(record));
 }
 
@@ -113,6 +126,7 @@ async function remove(item) {
   await store.put(tomb);
   items = items.filter(x => x.id !== item.id);
   render();
+  toast(t('removed'));
   await syncQuietly(() => drive.remove(item.id, tomb.updatedAt));
 }
 
@@ -123,6 +137,7 @@ async function signIn() {
     const res = await auth.signIn();
     if (res?.account?.sub) await store.setAccountId(res.account.sub);
     paintShell();
+    toast(t('driveInDone'));
     await runSync();
   } catch (err) {
     toast(describeError(err, t), { type: 'error' });
@@ -152,7 +167,12 @@ function signOut() {
 async function boot() {
   store = await createStore({ appId: APP.id }).init();
   auth = createAuth({ onChange: paintShell, t });
-  drive = createDrive({ appId: APP.id, getToken: auth.getToken, store, t, toast });
+  drive = createDrive({
+    appId: APP.id, getToken: auth.getToken, store, t, toast,
+    // одна плашка «Синхронизация…» на весь портал: она живёт в /shared/ui.js,
+    // приложение только сообщает, что обмен с Drive идёт
+    onChange: status => syncNotice.set(!!status?.busy),
+  });
 
   // шапка ничего не знает про токен: она только сообщает о нажатии
   document.addEventListener('portal:signin', signIn);

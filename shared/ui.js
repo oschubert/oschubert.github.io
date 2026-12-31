@@ -54,6 +54,61 @@ export function toast(message, { type = 'ok', timeout = 2600 } = {}) {
   return hide;
 }
 
+/* ---------- «Синхронизация…», одна на весь портал ----------
+   Долгая работа с Drive должна быть видна: иначе синк выглядит как «ничего не
+   происходит», и человек жмёт кнопку ещё раз. Плашка живёт вне приложения,
+   приложения только говорят busy/не busy (onChange у /shared/drive.js). */
+
+let syncEl = null;
+
+export function createSyncNotice({ label = 'Syncing…', delay = 250 } = {}) {
+  let text = label;
+  let wanted = false;
+  let timer = 0;
+
+  function build() {
+    if (syncEl?.isConnected) return syncEl;
+    if (!document.body) return null;
+    const el = document.createElement('div');
+    el.className = 'p-sync';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<span class="p-sync__spin" aria-hidden="true"></span><span class="p-sync__text"></span>';
+    el.querySelector('.p-sync__text').textContent = text;
+    el.hidden = true;
+    document.body.append(el);
+    syncEl = el;
+    return el;
+  }
+
+  function show() {
+    if (wanted) return;
+    wanted = true;
+    clearTimeout(timer);
+    // короткая задержка: мгновенная отправка одной записи не должна мигать
+    timer = setTimeout(() => {
+      if (!wanted) return;
+      const el = build();
+      if (el) el.hidden = false;
+    }, delay);
+  }
+
+  function hide() {
+    wanted = false;
+    clearTimeout(timer);
+    if (syncEl) syncEl.hidden = true;
+  }
+
+  return {
+    // со стороны приложения: syncNotice.set(status.busy)
+    set(busy) { busy ? show() : hide(); },
+    label(next) {
+      text = next;
+      if (syncEl) syncEl.querySelector('.p-sync__text').textContent = next;
+    },
+  };
+}
+
 export function confirmDialog({
   message,
   title = '',

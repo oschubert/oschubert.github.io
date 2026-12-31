@@ -6,12 +6,12 @@
 // Identity of the app: the folder name, the Drive folder and the launcher tile.
 const APP = { id: 'wardrobe-app', title: 'Wardrobe', accent: '#111111' };
 
-import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=83';
-import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=83';
-import { dominantColor, removeBg, suggestCategory } from './photo.js?v=83';
-import { createDrive } from './drive.js?v=83';
-import { toast as portalToast, confirmDialog, welcomeDialog } from '/shared/ui.js';
-import { openWardrobeDB } from './db.js?v=83';
+import { T, getLang, setLang as setLangData, applyStaticTexts } from './i18n.js?v=84';
+import { CATEGORIES, COLORS, LEAVES, SEASONS, SEASON_SVG, SLOTS, groupOf, leafOf, slotOf } from './data.js?v=84';
+import { dominantColor, removeBg, suggestCategory } from './photo.js?v=84';
+import { createDrive } from './drive.js?v=84';
+import { toast as portalToast, confirmDialog, welcomeDialog, createSyncNotice } from '/shared/ui.js';
+import { openWardrobeDB } from './db.js?v=84';
 import { syncSummary } from '/shared/errors.js';
 
 const iconNode = svg => {
@@ -41,11 +41,26 @@ let pickQ = '';
 let outfitSeasons = [];      // season tags of the outfit being edited
 let outfitSelect = false;    // multi-select mode in "My outfits"
 const selOutfits = new Set();
-const OUTFIT_KEY = 'wardrobe-outfits';
-let savedOutfits = (() => { try { return JSON.parse(localStorage.getItem(OUTFIT_KEY)) || []; } catch { return []; } })();
-function saveOutfits() {
-  try { localStorage.setItem(OUTFIT_KEY, JSON.stringify(savedOutfits)); } catch {}
-  drive.pushOutfits(savedOutfits);
+// Образы — обычные записи общего хранилища (см. js/drive.js): тот же синк,
+// те же надгробия и updatedAt, что у вещей. В памяти остаётся простой массив.
+let savedOutfits = [];
+function saveOutfits() { drive.saveOutfits(savedOutfits); }
+
+// Черновик образа — то, что собирается или надето прямо сейчас. Живёт локально
+// (это рабочая полка, а не сохранённый образ), но переживает перезагрузку:
+// раньше отметки «в образе» исчезали при каждом обновлении страницы.
+const DRAFT_KEY = 'wardrobe-draft';
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ outfit, seasons: outfitSeasons, at: Date.now() }));
+  } catch {}
+}
+function readDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (!d || typeof d !== 'object' || !d.outfit) return null;
+    return d;
+  } catch { return null; }
 }
 /* ---------- inline icons ---------- */
 
@@ -55,6 +70,7 @@ const PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const CHECKBOX_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/></svg>';
 const CHECKBOX_ON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 12.4l2.8 2.8L16.4 9"/></svg>';
 const TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+const HANGER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 L3 6 L5 10 L7 9 V20 H17 V9 L19 10 L21 6 L16 3 C15.5 4.5 14 5.5 12 5.5 C10 5.5 8.5 4.5 8 3 Z"/></svg>';
 const WORN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const PENCIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 
@@ -117,6 +133,18 @@ const setPhoto = (img, it) => {
 };
 const dropUrl = id => { if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); } };
 const itemById = id => items.find(x => x.id === id);
+
+// Одна плашка «Синхронизация…» на весь портал: текст берём из словаря,
+// поэтому подпись обновляем при каждом показе — язык мог смениться.
+let syncBox = null;
+const notice = () => (syncBox ??= createSyncNotice({}));
+const syncNotice = {
+  set(busy) {
+    const n = notice();
+    n.label(T('syncing'));
+    n.set(busy);
+  },
+};
 
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 // One toast for the whole portal: appearance, role and timing live in /shared/ui.js.
@@ -393,8 +421,19 @@ function render() {
     lookBtn.setAttribute('aria-pressed', String(inBoard));
     lookBtn.setAttribute('aria-label', T(inBoard ? 'removeFromOutfit' : 'addToOutfitBtn'));
     lookBtn.title = T(inBoard ? 'removeFromOutfit' : 'addToOutfitBtn');
-    lookBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 L3 6 L5 10 L7 9 V20 H17 V9 L19 10 L21 6 L16 3 C15.5 4.5 14 5.5 12 5.5 C10 5.5 8.5 4.5 8 3 Z"/></svg>';
+    lookBtn.innerHTML = HANGER_SVG;
     lookBtn.onclick = e => { e.stopPropagation(); toggleOutfitItem(it); };
+
+    // «Эта вещь уже в образе» — видно на самой карточке, а не только по кнопке:
+    // иначе после нажатия непонятно, что вещь попала в образ.
+    if (inBoard) {
+      const mark = document.createElement('span');
+      mark.className = 'card-in';
+      mark.title = T('inOutfit');
+      mark.setAttribute('aria-label', T('inOutfit'));
+      mark.innerHTML = HANGER_SVG;
+      pic.append(mark);
+    }
 
     const info = document.createElement('div');
     info.className = 'info';
@@ -704,6 +743,9 @@ function renderOutfit() {
   $('outfitCount').textContent = '· ' + SLOTS.reduce((n, s) => n + outfit[s].length, 0);
   renderOutfitMeta();
   syncEditorChrome();
+  // Пустой список вещей — это ещё не загруженный гардероб, а не пустой образ:
+  // сохранять в такой момент нельзя, иначе черновик затрётся при старте.
+  if (items.length) saveDraft();
 }
 
 /* ---------- item picker ---------- */
@@ -1234,7 +1276,14 @@ function syncDriveButton() {
 }
 
 async function pushToDrive(item) {
-  const imgName = await drive.pushItem(item);
+  let imgName = null;
+  try {
+    imgName = await drive.pushItem(item);
+  } catch (e) {
+    // запись уже локально и новее индекса — drive сам повторит её через sync()
+    toast(T('syncFail') + (e?.message || ''), 'error');
+    return;
+  }
   if (!imgName || imgName === item.imgName) return;
   item.imgName = imgName;
   const i = items.findIndex(x => x.id === item.id);
@@ -1242,26 +1291,18 @@ async function pushToDrive(item) {
 }
 
 async function syncFromDrive() {
-  const note = $('syncNote');
-  note.hidden = false;
-  document.body.classList.add('is-syncing');
+  syncNotice.set(true);
   try {
     const res = await drive.pull();
-    items = (await DB.all()).filter(it => !it.deleted);
+    items = (await DB.all()).filter(isItem).map(asItem);
     // the adapter already merged remote + local by version and dropped tombstones
-    const remote = await drive.readOutfits();
-    if (Array.isArray(remote)) {
-      savedOutfits = remote;
-      // persist only; pushing here would echo the same outfits straight back up
-      try { localStorage.setItem(OUTFIT_KEY, JSON.stringify(savedOutfits)); } catch {}
-    }
+    savedOutfits = await drive.loadOutfits();
     buildFilters();
     renderOutfit();
     render();
     return res;
   } finally {
-    note.hidden = true;
-    document.body.classList.remove('is-syncing');
+    syncNotice.set(false);
   }
 }
 
@@ -1271,7 +1312,7 @@ const drive = createDrive({
   toast,
   db: DB,
   getStore: () => DB.ready(),
-  onChange: syncDriveButton,
+  onChange: status => { syncDriveButton(); syncNotice.set(!!status?.busy); },
   onSignedIn: async () => {
     toast(T('driveInDone'), 'ok');
     try {
@@ -1554,10 +1595,23 @@ buildFilters();
 render();
 renderOutfit();
 void maybeShowWelcome();
+const LEGACY_CATS = { outer:'outer_other', shoes:'shoes_other', sleep:'sleep_other', swim:'swim_other' };
+// Образы лежат в том же хранилище, поэтому и читаются вместе с вещами.
+const asItem = rec => ({ ...rec, catId: LEGACY_CATS[rec.catId] || rec.catId, tags: (rec.tags || []).map(t => (isSeason(t) ? t : normTag(t))) });
+const isItem = rec => !rec.deleted && rec.type !== 'outfit';
+
 DB.all()
   .then(async all => {
-    const LEGACY = { outer:'outer_other', shoes:'shoes_other', sleep:'sleep_other', swim:'swim_other' };
-    items = all.filter(it => !it.deleted).map(it => ({ ...it, catId: LEGACY[it.catId] || it.catId, tags: (it.tags || []).map(t => (isSeason(t) ? t : normTag(t))) }));
+    items = all.filter(isItem).map(asItem);
+    savedOutfits = await drive.loadOutfits().catch(() => []);
+    const draft = readDraft();
+    if (draft) {
+      for (const s of SLOTS) {
+        const ids = Array.isArray(draft.outfit?.[s]) ? draft.outfit[s].filter(id => items.some(it => it.id === id)) : [];
+        outfit[s] = ids;
+      }
+      if (Array.isArray(draft.seasons)) outfitSeasons = draft.seasons;
+    }
     buildFilters();
     renderOutfit();
     render();

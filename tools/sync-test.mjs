@@ -27,6 +27,7 @@ function createFakeDrive() {
   const files = new Map();              // id -> { id, name, mimeType, parents, content }
   let seq = 0;
   let failNext = null;                  // 'write' | 'read' — имитация обрыва
+  let slowItemWrite = 0;                // задержка одной записи: сеть отвечает не по порядку
 
   const add = (name, mimeType, parents, content = '') => {
     const id = `f${++seq}`;
@@ -76,6 +77,14 @@ function createFakeDrive() {
     const method = (opts.method || 'GET').toUpperCase();
     const isWrite = method !== 'GET';
 
+    // Ответ может прийти не в том порядке, в каком ушли запросы. Задерживаем
+    // ровно одну запись файла записи, чтобы это воспроизвести.
+    if (isWrite && slowItemWrite && String(opts.body || '').includes('"updatedAt"')) {
+      const wait = slowItemWrite;
+      slowItemWrite = 0;
+      await new Promise(r => setTimeout(r, wait));
+    }
+
     if (failNext === (isWrite ? 'write' : 'read')) {
       failNext = null;
       return { ok: false, status: 500, text: async () => 'injected failure', json: async () => ({}) };
@@ -120,6 +129,7 @@ function createFakeDrive() {
   return {
     files,
     failOnce(kind = 'write') { failNext = kind; },
+    slowNextItemWrite(ms) { slowItemWrite = ms; },
     dump: () => [...files.values()].map(f => ({ name: f.name, content: f.content })),
   };
 }
@@ -297,6 +307,49 @@ async function main() {
   check('надгробие старше срока убрано и локально',
     !(await phone.store.all()).some(x => x.id === 'r3'));
   check('свежее надгробие остаётся в index.json', !!idx.deleted?.r1, JSON.stringify(idx.deleted));
+
+  // 7. отметка на вещи (надевала / фаворит), отправленная сразу нажатием,
+  //    доезжает до второй машины без полного синка
+  await phone.store.put({ id: 'r4', text: 'джинсы', worn: false, fav: false, updatedAt: at(4000) });
+  await phone.drive.sync();
+  await laptop.drive.sync();
+  const marked = { ...(await laptop.store.get?.('r4') ?? (await laptop.store.live()).find(x => x.id === 'r4')), worn: true, updatedAt: at(5000) };
+  await laptop.store.put(marked);
+  await laptop.drive.push(marked);            // ровно то, что делает приложение
+  await phone.drive.sync();
+  const onPhone = (await phone.store.live()).find(x => x.id === 'r4');
+  check('отметка «надевала» доезжает до второй машины', onPhone?.worn === true, JSON.stringify(onPhone));
+
+  // 8. два быстрых нажатия подряд: в индексе должен остаться последний updatedAt
+  // два нажатия подряд, не дожидаясь ответа Drive — так это и выглядит в браузере
+  cloud.slowNextItemWrite(120);      // старый запрос доедет последним, как в жизни
+  const tap1 = laptop.drive.push({ id: 'r4', worn: true, fav: true, updatedAt: at(6000) });
+  const tap2 = laptop.drive.push({ id: 'r4', worn: false, fav: true, updatedAt: at(7000) });
+  await Promise.all([tap1, tap2]);
+  await phone.drive.sync();
+  const afterTaps = (await phone.store.live()).find(x => x.id === 'r4');
+  check('последнее из быстрых нажатий побеждает', afterTaps?.worn === false && afterTaps?.fav === true,
+    JSON.stringify(afterTaps));
+
+  // 9. одиночная запись не стирает из индекса то, что добавила другая машина
+  await phone.store.put({ id: 'r5', text: 'шарф', updatedAt: at(8000) });
+  await phone.drive.sync();                   // телефон добавил r5
+  await laptop.drive.push({ id: 'r6', text: 'кепка', updatedAt: at(9000) });   // ноутбук пишет одну вещь
+  const idxNow = JSON.parse([...cloud.files.values()].find(f => f.name === 'index.json').content);
+  check('одиночная запись не выкидывает чужие строки из index.json',
+    !!idxNow.items?.r5 && !!idxNow.items?.r6, JSON.stringify(idxNow.items));
+
+  // 10. образ — такая же запись: удаление на одной машине убирает его и на другой
+  await phone.store.put({ id: 'outfit-o1', type: 'outfit', outfitId: 'o1', outfit: { id: 'o1', name: 'Осень' }, updatedAt: at(10000) });
+  await phone.drive.sync();
+  await laptop.drive.sync();
+  check('образ доезжает до второй машины',
+    (await laptop.store.live()).some(x => x.id === 'outfit-o1'));
+  const tombTime = Math.max(Date.now(), at(11000));
+  await laptop.store.put({ id: 'outfit-o1', deleted: true, updatedAt: tombTime });
+  await laptop.drive.sync();
+  await phone.drive.sync();
+  check('удалённый образ не возвращается', !(await phone.store.live()).some(x => x.id === 'outfit-o1'));
 
   // индекс не растёт дублями
   const indexFiles = [...files.values()].filter(f => f.name === 'index.json');

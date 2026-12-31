@@ -7,6 +7,7 @@ const dict = {
     listTitle: 'Items', empty: 'Nothing here yet.', add: 'Add', remove: 'Delete',
     fieldLabel: 'New item', allApps: 'All apps', themeTitle: 'Dark theme', langLabel: 'Language',
     driveIn: 'Sign in to Google', driveSync: 'Sync', driveOut: 'Sign out',
+    syncing: 'Syncing…', added: 'Added', removed: 'Deleted', driveInDone: 'Signed in to Google',
     signedOut: 'Signed out', nav_impressum: 'Impressum', nav_datenschutz: 'Datenschutz', footer_legal: 'Legal',
     removeAsk: 'Delete this item?', yes: 'Delete', no: 'Cancel',
 
@@ -26,6 +27,7 @@ const dict = {
     listTitle: 'Einträge', empty: 'Noch nichts hier.', add: 'Hinzufügen', remove: 'Löschen',
     fieldLabel: 'Neuer Eintrag', allApps: 'Alle Apps', themeTitle: 'Dunkles Design', langLabel: 'Sprache',
     driveIn: 'Bei Google anmelden', driveSync: 'Sync', driveOut: 'Abmelden',
+    syncing: 'Synchronisierung…', added: 'Hinzugefügt', removed: 'Gelöscht', driveInDone: 'Bei Google angemeldet',
     signedOut: 'Abgemeldet', nav_impressum: 'Impressum', nav_datenschutz: 'Datenschutz', footer_legal: 'Rechtliches',
     removeAsk: 'Diesen Eintrag löschen?', yes: 'Löschen', no: 'Abbrechen',
 
@@ -44,6 +46,7 @@ const dict = {
     listTitle: 'Записи', empty: 'Пока пусто.', add: 'Добавить', remove: 'Удалить',
     fieldLabel: 'Новая запись', allApps: 'Все приложения', themeTitle: 'Тёмная тема', langLabel: 'Язык',
     driveIn: 'Войти в Google', driveSync: 'Синхронизировать', driveOut: 'Выйти',
+    syncing: 'Синхронизация…', added: 'Добавлено', removed: 'Удалено', driveInDone: 'Вы вошли в Google',
     signedOut: 'Вы вышли из Google', nav_impressum: 'Impressum', nav_datenschutz: 'Datenschutz', footer_legal: 'Правовая информация',
     removeAsk: 'Удалить эту запись?', yes: 'Удалить', no: 'Отмена',
 

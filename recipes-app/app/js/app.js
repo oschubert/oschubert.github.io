@@ -18,7 +18,7 @@ const ICON_CLEAR =
 import { createStore } from '/shared/store.js';
 import { createAuth } from '/shared/auth.js';
 import { createDrive } from '/shared/drive.js';
-import { toast, confirmDialog, welcomeDialog } from '/shared/ui.js';
+import { toast, confirmDialog, welcomeDialog, createSyncNotice } from '/shared/ui.js';
 import { describeError, syncSummary } from '/shared/errors.js';
 
 // What the menu is made of: four seasons, five meals a day, seven tabs.
@@ -601,6 +601,7 @@ document.addEventListener("click", e => {
       FAV.add(rid);
       saveRecord({ id: FAV_ID(rid), type: "fav", rid });
     }
+    toast(t(FAV.has(rid) ? "favAdded" : "favRemoved"));
     if (state.view === "all" && category === "fav") { render(true); return; }
     document.querySelectorAll(`[data-fav="${rid}"]`).forEach(b => b.setAttribute("aria-pressed", String(FAV.has(rid))));
     return;
@@ -615,6 +616,7 @@ document.addEventListener("click", e => {
       SHOP.add(rid);
       saveRecord({ id: SHOP_ID(rid), type: "shop", rid });
     }
+    toast(t(SHOP.has(rid) ? "shopAdded" : "shopRemoved"));
     if (state.view === "shop") { render(true); return; }
     document.querySelectorAll(`[data-shop="${rid}"]`).forEach(b => {
       const on = SHOP.has(rid);
@@ -633,13 +635,16 @@ document.addEventListener("click", e => {
   }
 
   if (d.dayShop) {
+    let n = 0;
     for (const it of dayItems(state.season, state.day)) {
       if (SHOP.has(it.rid)) continue;
       SHOP.add(it.rid);
       saveRecord({ id: SHOP_ID(it.rid), type: "shop", rid: it.rid });
+      n += 1;
     }
     updateCount();
     btn.textContent = t("added");
+    if (n) toast(t("dayShopDone", { n }));
     return;
   }
 
@@ -654,6 +659,7 @@ document.addEventListener("click", e => {
     for (const row of shopRows().rows) dropRecord(DONE_ID(row.key));
     SHOP.clear(); DONE.clear();
     render(true);
+    toast(t("listCleared"));
     return;
   }
 
@@ -775,14 +781,28 @@ function paintAuth() {
 
 /* ---------- Google Drive ---------- */
 
+// Одна плашка «Синхронизация…» на весь портал (/shared/ui.js): подпись берём из
+// словаря при каждом показе — язык мог смениться.
+let syncBox = null;
+const notice = () => (syncBox ??= createSyncNotice({}));
+const syncNotice = {
+  set(busy) {
+    const n = notice();
+    n.label(t('syncing'));
+    n.set(busy);
+  },
+};
+
 async function startSync() {
   if (!store || !auth || !drive) {
     toast(t('storageOff'), { type: 'error' });
     return;
   }
   try {
+    let signedIn = false;
     if (!auth.getToken()) {
       const res = await auth.signIn();
+      signedIn = true;
       const me = res?.account;
       if (me?.sub) {
         const known = await store.accountId();
@@ -800,6 +820,7 @@ async function startSync() {
       }
     }
     paintAuth();
+    if (signedIn) toast(t('driveInDone'));
     const res = await drive.sync();
     await hydrate();
     CATALOG = null;
@@ -860,7 +881,10 @@ async function boot() {
   try {
     store = await createStore({ appId: APP.id }).init();
     auth = createAuth({ onChange: paintAuth, t });
-    drive = createDrive({ appId: APP.id, getToken: auth.getToken, store, t, toast });
+    drive = createDrive({
+    appId: APP.id, getToken: auth.getToken, store, t, toast,
+    onChange: status => syncNotice.set(!!status?.busy),
+  });
     await hydrate();
   } catch (err) {
     console.error('[recipes] storage is not available', err);
