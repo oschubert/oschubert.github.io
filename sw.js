@@ -2,7 +2,7 @@
 // - navigations: network first, fall back to the cached launcher when offline
 // - static assets: stale-while-revalidate
 // - never caches Drive API calls or non-GET requests
-const VERSION = 'cu-v51';
+const VERSION = 'cu-v53';
 const SHELL = [
   '/apps/',
   '/apps/launcher.css',
@@ -31,6 +31,9 @@ const SHELL = [
   '/wardrobe-app/icons/icon-192.png',
   '/recipes-app/icons/icon-192.png',
   '/cycle-app/icons/icon-192.png',
+  '/wardrobe-app/icons/glyph.png',
+  '/recipes-app/icons/glyph.png',
+  '/cycle-app/icons/glyph.png',
 ];
 
 self.addEventListener('install', e => {

@@ -47,9 +47,10 @@
   } catch (e) {}
 
 
-  /* Иконка карточки — файл приложения, а не отдельный набор глифов.
-     Нет витрины с иконкой (статус soon, внешняя ссылка) — показываем букву. */
-  const iconUrl = app => (app.project ? `${app.project}icons/icon-192.png` : '');
+  /* Иконка карточки — знак приложения без плитки (icons/glyph.png).
+     Тот же глиф, из которого собраны иконки, только светлым по тёмному.
+     Нет витрины со знаком (soon, внешняя ссылка) — показываем букву. */
+  const iconUrl = app => (app.project ? `${app.project}icons/glyph.png` : '');
   const initial = s => ((s || '?').trim().charAt(0) || '?').toUpperCase();
 
   const pick = obj => (obj == null ? '' : typeof obj === 'string' ? obj : obj[lang] ?? obj[FB] ?? Object.values(obj)[0] ?? '');

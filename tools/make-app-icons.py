@@ -8,7 +8,8 @@
 стороне, оптический центр чуть выше геометрического. Так выглядят иконки
 гардероба и рецептов; новые приложения делаются так же, иначе портал пестреет.
 
-Пишет <app>/icons/icon-192.png, icon-512.png, apple-touch-icon.png
+Пишет <app>/icons/icon-192.png, icon-512.png, apple-touch-icon.png,
+glyph.png (тот же знак без плитки — его показывает лаунчер на телефоне)
 и, с --maskable, icon-maskable-512.png (глиф мельче, фон до краёв).
 """
 import argparse
@@ -71,6 +72,19 @@ def tile(glyph, size: int, share: float, maskable: bool):
     return canvas.resize((size, size), Image.LANCZOS) if side != size else canvas
 
 
+def glyph_only(mask, size: int = 192):
+    """Знак без плитки: светлый глиф на прозрачном фоне.
+
+    Лаунчер и витрина показывают его напрямую — на тёмной карточке знак
+    читается, и не нужен ни второй набор иконок, ни инверсия плитки.
+    """
+    scale = size / max(mask.size)
+    w, h = max(1, round(mask.width * scale)), max(1, round(mask.height * scale))
+    out = Image.new('RGBA', (w, h), GLYPH)
+    out.putalpha(mask.resize((w, h), Image.LANCZOS))
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('glyph', help='SVG или PNG с одним знаком')
@@ -88,6 +102,7 @@ def main() -> None:
     mask = glyph_mask(src)
     for name, size in (('icon-512.png', 512), ('icon-192.png', 192), ('apple-touch-icon.png', 180)):
         tile(mask, size, args.share, maskable=False).save(out / name, optimize=True)
+    glyph_only(mask).save(out / 'glyph.png', optimize=True)
     if args.maskable:
         tile(mask, 512, args.share * 0.82, maskable=True).save(out / 'icon-maskable-512.png', optimize=True)
 

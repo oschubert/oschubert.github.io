@@ -271,7 +271,8 @@ body { background: var(--p-bg); color: var(--p-text); font-family: var(--p-font)
   .cy-ring-card { padding: 12px; gap: 14px; }
   .cy-row { grid-template-columns: 1fr; }
   .cy-dlg__btns--split { flex-direction: column-reverse; }
-  .cy-dlg__btns--split .p-btn { width: 100%; }
+  /* Во всю ширину окна подпись должна стоять по центру, а не у левого края. */
+  .cy-dlg__btns--split .p-btn { width: 100%; justify-content: center; text-align: center; }
   .cy-ring { width: 78px; height: 78px; }
   .cy-ring__in b { font-size: 22px; }
 }
